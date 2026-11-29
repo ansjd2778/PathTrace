@@ -1,0 +1,580 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMCMS GIS Structure Explorer · 参考遗留页，不参与游戏链路</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f1f5fb;
+    --card: rgba(255, 255, 255, 0.92);
+    --line: rgba(38, 52, 76, 0.08);
+    --text: #18253a;
+    --muted: #6c7a8f;
+    --accent: #2f7df6;
+    --accent-2: #2ab673;
+    --shadow: 0 18px 36px rgba(38, 52, 76, 0.12);
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background:
+      radial-gradient(circle at top left, rgba(47, 125, 246, 0.12), transparent 30%),
+      radial-gradient(circle at top right, rgba(42, 182, 115, 0.1), transparent 25%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  body {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .title h1 {
+    margin: 0;
+    font-size: 21px;
+  }
+  .title p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .header-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .tag,
+  .link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .tag {
+    background: rgba(47, 125, 246, 0.08);
+    color: var(--accent);
+  }
+  .link-btn {
+    background: rgba(42, 182, 115, 0.12);
+    color: #137149;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 320px minmax(360px, 1fr) 360px;
+    min-height: 0;
+  }
+  .panel {
+    margin: 18px;
+    margin-right: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel:last-child {
+    margin-right: 18px;
+  }
+  .panel-header {
+    padding: 18px 18px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-header h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+  }
+  .panel-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .tree {
+    overflow: auto;
+    padding: 10px 10px 18px;
+  }
+  .tree-node {
+    user-select: none;
+  }
+  .tree-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .tree-row:hover {
+    background: rgba(47, 125, 246, 0.06);
+  }
+  .tree-row.active {
+    background: rgba(47, 125, 246, 0.11);
+    color: var(--accent);
+  }
+  .tree-children {
+    display: none;
+    padding-left: 14px;
+  }
+  .tree-children.open {
+    display: block;
+  }
+  .arrow {
+    width: 14px;
+    color: var(--muted);
+    transition: transform 0.15s;
+  }
+  .arrow.open {
+    transform: rotate(90deg);
+  }
+  .viewer {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .path-bar {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    color: var(--accent);
+    font-size: 12px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  pre {
+    margin: 0;
+    padding: 18px;
+    overflow: auto;
+    flex: 1;
+    background: linear-gradient(180deg, #0d1727, #101a2d);
+    color: #d8e2f1;
+    font-size: 13px;
+    line-height: 1.7;
+    font-family: Consolas, "Cascadia Code", monospace;
+  }
+  .placeholder {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .summary-body {
+    padding: 18px;
+    overflow: auto;
+    display: grid;
+    gap: 14px;
+    min-height: 0;
+  }
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .metric {
+    background: rgba(244, 248, 253, 0.95);
+    border-radius: 18px;
+    padding: 14px;
+  }
+  .metric .label {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .metric .value {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .card {
+    background: rgba(244, 248, 253, 0.95);
+    border-radius: 20px;
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .list {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .list-item {
+    background: white;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .list-item .name {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .list-item .meta {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  canvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #eff4fb, #e8eef8);
+  }
+  .footer-note {
+    padding: 12px 18px 18px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  @media (max-width: 1200px) {
+    .layout {
+      grid-template-columns: 300px 1fr;
+      grid-template-rows: 1fr 360px;
+    }
+    .panel:last-child {
+      grid-column: 1 / span 2;
+      margin-left: 18px;
+    }
+  }
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: 260px 1fr 360px;
+    }
+    .panel {
+      margin-right: 18px;
+    }
+    .panel:last-child {
+      grid-column: auto;
+      margin-left: 18px;
+    }
+    header {
+      flex-wrap: wrap;
+    }
+    .header-tags {
+      margin-left: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="legacyBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#ec5b56;color:#fff;padding:6px 12px;font-weight:700;text-align:center">参考遗留页，不参与游戏链路</div>
+  <header>
+    <div class="title">
+      <h1>PMCMS GIS Structure Explorer</h1>
+      <p>用于验证 `GIS_basic_structure.md` 的目录组织、文件引用关系和静态页面加载表现。</p>
+    </div>
+    <div class="header-tags">
+      <span id="cityTag" class="tag">加载中</span>
+      <span id="fileTag" class="tag">0 个文件</span>
+      <span id="timeTag" class="tag">0 ms</span>
+      <a class="link-btn" href="./map-navigation.html">打开导航 Demo</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>文件树</h2>
+        <p>直接来自 `demo/PMCMS` 清单，可用于检查层级命名、文件数量与组织结构。</p>
+      </div>
+      <div id="tree" class="tree"></div>
+    </section>
+
+    <section class="panel viewer">
+      <div class="panel-header">
+        <h2>JSON 预览</h2>
+        <p>点击左侧任意 `.json` 文件即可查看其实际内容。</p>
+      </div>
+      <div id="pathBar" class="path-bar">未选择文件</div>
+      <div id="viewerPlaceholder" class="placeholder">从左侧选择一个 JSON 文件开始</div>
+      <pre id="jsonViewer" style="display:none;"></pre>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>结构摘要</h2>
+        <p>右侧汇总清单、实体统计和地图总览，方便快速核验数据规模与覆盖范围。</p>
+      </div>
+      <div class="summary-body">
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="label">文件数</div>
+            <div id="metricFiles" class="value">-</div>
+          </div>
+          <div class="metric">
+            <div class="label">加载耗时</div>
+            <div id="metricLoad" class="value">-</div>
+          </div>
+          <div class="metric">
+            <div class="label">道路段数</div>
+            <div id="metricRoads" class="value">-</div>
+          </div>
+          <div class="metric">
+            <div class="label">地标数量</div>
+            <div id="metricPlaces" class="value">-</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>地图总览</h3>
+          <canvas id="overviewCanvas"></canvas>
+          <div class="footer-note">显示行政边界、道路、公交、铁路与地标位置，便于核验空间分布是否符合演示预期。</div>
+        </div>
+
+        <div class="card">
+          <h3>实体摘要</h3>
+          <p id="summaryText">正在整理实体摘要...</p>
+          <div id="entityList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { loadDemoData, buildFileTree } from "./nav-geometry.js";
+
+    const treeEl = document.getElementById("tree");
+    const pathBar = document.getElementById("pathBar");
+    const viewer = document.getElementById("jsonViewer");
+    const placeholder = document.getElementById("viewerPlaceholder");
+    const overviewCanvas = document.getElementById("overviewCanvas");
+    const overviewCtx = overviewCanvas.getContext("2d");
+
+    function renderTreeNode(node, container, depth = 0) {
+      if (!node.children) {
+        return;
+      }
+      node.children.forEach((child) => {
+        const nodeEl = document.createElement("div");
+        nodeEl.className = "tree-node";
+
+        const row = document.createElement("div");
+        row.className = "tree-row";
+        row.style.paddingLeft = `${10 + depth * 14}px`;
+
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = child.type === "folder" ? "▶" : "";
+        row.appendChild(arrow);
+
+        const icon = document.createElement("span");
+        icon.textContent = child.type === "folder" ? "📁" : "📄";
+        row.appendChild(icon);
+
+        const label = document.createElement("span");
+        label.textContent = child.name;
+        row.appendChild(label);
+
+        nodeEl.appendChild(row);
+        container.appendChild(nodeEl);
+
+        if (child.type === "folder") {
+          const childrenWrap = document.createElement("div");
+          childrenWrap.className = "tree-children";
+          if (depth < 2) {
+            childrenWrap.classList.add("open");
+            arrow.classList.add("open");
+          }
+          nodeEl.appendChild(childrenWrap);
+          row.addEventListener("click", () => {
+            childrenWrap.classList.toggle("open");
+            arrow.classList.toggle("open");
+          });
+          renderTreeNode(child, childrenWrap, depth + 1);
+        } else {
+          row.addEventListener("click", () => {
+            document.querySelectorAll(".tree-row").forEach((item) => item.classList.remove("active"));
+            row.classList.add("active");
+            pathBar.textContent = child.entry.path;
+            placeholder.style.display = "none";
+            viewer.style.display = "block";
+            viewer.textContent = JSON.stringify(child.entry.content, null, 2);
+          });
+        }
+      });
+    }
+
+    function drawOverview(dataset) {
+      const rect = overviewCanvas.getBoundingClientRect();
+      overviewCanvas.width = rect.width * devicePixelRatio;
+      overviewCanvas.height = rect.height * devicePixelRatio;
+      overviewCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      overviewCtx.clearRect(0, 0, rect.width, rect.height);
+
+      const scaleX = rect.width / 320;
+      const scaleY = rect.height / 240;
+      const scale = Math.min(scaleX, scaleY);
+      const ox = rect.width / 2;
+      const oy = rect.height / 2;
+
+      function tx(x) { return ox + x * scale; }
+      function tz(z) { return oy - z * scale; }
+
+      overviewCtx.strokeStyle = "rgba(38, 52, 76, 0.08)";
+      for (let line = -140; line <= 140; line += 20) {
+        overviewCtx.beginPath();
+        overviewCtx.moveTo(tx(line), tz(-100));
+        overviewCtx.lineTo(tx(line), tz(100));
+        overviewCtx.stroke();
+      }
+      for (let line = -100; line <= 100; line += 20) {
+        overviewCtx.beginPath();
+        overviewCtx.moveTo(tx(-140), tz(line));
+        overviewCtx.lineTo(tx(140), tz(line));
+        overviewCtx.stroke();
+      }
+
+      overviewCtx.beginPath();
+      dataset.city.border.forEach((point, index) => {
+        if (index === 0) overviewCtx.moveTo(tx(point.x), tz(point.z));
+        else overviewCtx.lineTo(tx(point.x), tz(point.z));
+      });
+      overviewCtx.closePath();
+      overviewCtx.fillStyle = "rgba(47, 125, 246, 0.04)";
+      overviewCtx.fill();
+      overviewCtx.strokeStyle = "rgba(47, 125, 246, 0.25)";
+      overviewCtx.lineWidth = 2;
+      overviewCtx.stroke();
+
+      overviewCtx.beginPath();
+      dataset.district.border.forEach((point, index) => {
+        if (index === 0) overviewCtx.moveTo(tx(point.x), tz(point.z));
+        else overviewCtx.lineTo(tx(point.x), tz(point.z));
+      });
+      overviewCtx.closePath();
+      overviewCtx.fillStyle = "rgba(42, 182, 115, 0.05)";
+      overviewCtx.fill();
+      overviewCtx.strokeStyle = "rgba(42, 182, 115, 0.28)";
+      overviewCtx.lineWidth = 1.5;
+      overviewCtx.stroke();
+
+      dataset.roads.forEach((road) => {
+        road.segments.forEach((segment) => {
+          overviewCtx.beginPath();
+          overviewCtx.moveTo(tx(segment.start.x), tz(segment.start.z));
+          overviewCtx.lineTo(tx(segment.end.x), tz(segment.end.z));
+          overviewCtx.strokeStyle = "#8ca2bb";
+          overviewCtx.lineWidth = segment.laneCount + 2;
+          overviewCtx.lineCap = "round";
+          overviewCtx.stroke();
+        });
+      });
+
+      const stops = dataset.busRoute.calling
+        .map((id) => dataset.busStops.find((stop) => stop.id === id))
+        .filter(Boolean);
+      overviewCtx.beginPath();
+      stops.forEach((stop, index) => {
+        if (index === 0) overviewCtx.moveTo(tx(stop.coord.x), tz(stop.coord.z));
+        else overviewCtx.lineTo(tx(stop.coord.x), tz(stop.coord.z));
+      });
+      overviewCtx.strokeStyle = "#2f7df6";
+      overviewCtx.lineWidth = 2;
+      overviewCtx.setLineDash([6, 5]);
+      overviewCtx.stroke();
+      overviewCtx.setLineDash([]);
+
+      dataset.railLine.segments.forEach((segment) => {
+        overviewCtx.beginPath();
+        segment.path.forEach((point, index) => {
+          if (index === 0) overviewCtx.moveTo(tx(point.x), tz(point.z));
+          else overviewCtx.lineTo(tx(point.x), tz(point.z));
+        });
+        overviewCtx.strokeStyle = "#00a7a7";
+        overviewCtx.lineWidth = 2;
+        overviewCtx.setLineDash([3, 4]);
+        overviewCtx.stroke();
+        overviewCtx.setLineDash([]);
+      });
+
+      dataset.locations.forEach((location) => {
+        overviewCtx.beginPath();
+        overviewCtx.arc(tx(location.coord.x), tz(location.coord.z), 6, 0, Math.PI * 2);
+        overviewCtx.fillStyle =
+          location.type === "HOSPITAL" ? "#ec5b56" :
+          location.type === "PARK" ? "#2ab673" : "#f4b321";
+        overviewCtx.fill();
+        overviewCtx.strokeStyle = "#fff";
+        overviewCtx.lineWidth = 2;
+        overviewCtx.stroke();
+      });
+    }
+
+    async function init() {
+      const dataset = await loadDemoData();
+      const tree = buildFileTree(dataset.entries);
+      renderTreeNode(tree, treeEl);
+
+      document.getElementById("cityTag").textContent = `${dataset.city.nameZh} · ${dataset.district.nameZh}`;
+      document.getElementById("fileTag").textContent = `${dataset.stats.fileCount} 个文件`;
+      document.getElementById("timeTag").textContent = `${dataset.stats.loadMs} ms`;
+      document.getElementById("metricFiles").textContent = dataset.stats.fileCount;
+      document.getElementById("metricLoad").textContent = `${dataset.stats.loadMs} ms`;
+      document.getElementById("metricRoads").textContent = dataset.stats.roadSegmentCount;
+      document.getElementById("metricPlaces").textContent = dataset.stats.locationCount;
+
+      document.getElementById("summaryText").textContent =
+        `${dataset.city.nameZh} 当前包含 ${dataset.stats.locationCount} 个地标、${dataset.stats.roadCount} 条道路、${dataset.stats.busStopCount} 个巴士站，以及 ${dataset.stats.railSegmentCount} 个铁路区段。`;
+
+      document.getElementById("entityList").innerHTML = `
+        <div class="list-item">
+          <div class="name">${dataset.operator.nameZh}</div>
+          <div class="meta">营运商颜色: ${dataset.operator.colour}<br>公交线路: ${dataset.busRoute.route}</div>
+        </div>
+        <div class="list-item">
+          <div class="name">${dataset.busRoute.route}</div>
+          <div class="meta">站点顺序: ${dataset.busRoute.calling.map((id) => dataset.busStops.find((stop) => stop.id === id)?.nameZh || id).join(" → ")}</div>
+        </div>
+        <div class="list-item">
+          <div class="name">${dataset.railLine.zh}</div>
+          <div class="meta">区段数量: ${dataset.railLine.segments.length}<br>覆盖地标: ${dataset.locations.map((location) => location.nameZh).join(" / ")}</div>
+        </div>
+      `;
+
+      drawOverview(dataset);
+      window.addEventListener("resize", () => drawOverview(dataset));
+    }
+
+    init().catch((error) => {
+      placeholder.textContent = `加载失败: ${error.message}`;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,14 @@
+{
+  "category.path-tracing.general": "路径追踪",
+  "key.path-tracing.toggle_nav_hud": "切换导航HUD",
+  "key.path-tracing.toggle_point_hud": "切换路径点HUD",
+  "key.path-tracing.undo_point": "撤销上一个路径点",
+  "key.path-tracing.clear_points": "清空所有路径点",
+  "key.path-tracing.zoom_in": "放大导航地图",
+  "key.path-tracing.zoom_out": "缩小导航地图",
+  "key.path-tracing.quick_scan": "快速扫描添加路径点",
+  "key.path-tracing.toggle_nav_display_mode": "切换地图/铁路行程模式",
+  "item.path-tracing.scanner": "扫描器",
+  "item.path-tracing.scanner.tooltip": "手持右键或Ctrl+F6添加路径点，R撤销上一个，F9清空全部",
+  "item.path-tracing.path_point_pen": "路径点采集笔",
+  "item.path-tracing.path_point_pen.tooltip": "手持右键道路方块创建坐标点，R撤销上一个，F9清空全部", "item.path-tracing.topology_wand": "拓扑权杖" }

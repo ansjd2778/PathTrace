@@ -1,0 +1,127 @@
+﻿{
+    "root":  "PMCMS",
+    "generated_for":  "demo-navigation",
+    "files":  [
+                  {
+                      "path":  "PMCMS/JC001/district.json",
+                      "kind":  "district"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01.json",
+                      "kind":  "subdistrict"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI001.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI002.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI003.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI004.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI005.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI006.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI007.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI008.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/location/POI009.json",
+                      "kind":  "location"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST001.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST002.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST003.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST004.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST005.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST006.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST007.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST008.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/stop/BST009.json",
+                      "kind":  "bus-stop"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/route/BUSR001.json",
+                      "kind":  "bus-route"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/route/BUSR002.json",
+                      "kind":  "bus-route"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/route/BUSR003.json",
+                      "kind":  "bus-route"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/route/BUSR004.json",
+                      "kind":  "bus-route"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/bus/route/BUSR005.json",
+                      "kind":  "bus-route"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/railway/line/RL001.json",
+                      "kind":  "rail-line"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/railway/line/RL002.json",
+                      "kind":  "rail-line"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/railway/line/RL003.json",
+                      "kind":  "rail-line"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/operator/OP001.json",
+                      "kind":  "operator"
+                  },
+                  {
+                      "path":  "PMCMS/JC001/CENTRAL/CENTRAL-01/transportation/operator/OP002.json",
+                      "kind":  "operator"
+                  }
+              ],
+    "referenceLegacy":  true
+}

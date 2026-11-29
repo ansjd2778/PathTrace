@@ -1,0 +1,12 @@
+{
+  "DISTRICT": {
+    "id": "CENTRAL-01",
+    "name": "中央区|Central District",
+    "border_coordinates": [
+      [-90, -50],
+      [90, -50],
+      [90, 50],
+      [-90, 50]
+    ]
+  }
+}

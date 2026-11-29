@@ -1,0 +1,1 @@
+{"route":"5路","operator":["OP001"],"calling":[["BST002","BST008","BST007","BST005"],["BST005","BST007","BST008","BST002"]],"schedule":[{"time_begin":"0700","time_end":"0930","frequency":"540"},{"time_begin":"0930","time_end":"1630","frequency":"720"},{"time_begin":"1630","time_end":"2100","frequency":"540"}]}

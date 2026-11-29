@@ -1,0 +1,45 @@
+{
+	"schemaVersion": 1,
+	"id": "path-tracing",
+	"version": "${version}",
+	"name": "路迹 PathTrace",
+	"description": "路网编辑器与导航 HUD：道路数据采集、Web 编辑器、路线规划、MTR 铁路、存档签名与自动同步。内部测试版，行为可能随版本变化。",
+	"authors": [
+		"ansjd"
+	],
+	"custom": {
+		"channel": "internal-test",
+		"refactorGeneration": 2,
+		"codename": "筑基"
+	},
+	"contributors": [
+		"pokOS(美术设计)"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "MIT",
+	"icon": "assets/path-tracing/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"path.tracing.PathTracing"
+		],
+		"client": [
+			"path.tracing.client.PathTracingClient"
+		],
+		"fabric-datagen": [
+			"path.tracing.PathTracingDataGenerator"
+		]
+	},
+	"mixins": [
+		"path-tracing.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.14.0",
+		"minecraft": "~1.18.2",
+		"java": ">=17",
+		"fabric-api": "*"
+	}
+}

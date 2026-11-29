@@ -1,0 +1,64 @@
+# gradle
+
+.gradle/
+.gradle-local/
+build/
+out/
+classes/
+
+# eclipse
+
+*.launch
+
+# idea
+
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# vscode
+
+.settings/
+.vscode/
+bin/
+.classpath
+.project
+
+# macos
+
+*.DS_Store
+
+# fabric
+
+run/
+
+# java
+
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+
+# ---- 本项目补充（避免把构建产物与备份送进仓库）----
+.gradle-user/
+.gradle-cache/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+releases/*.jar
+*.log
+topo*.log
+g*.log
+v*.log
+w*.log
+x*.log
+y*.log
+z*.log
+a*.log
+b*.log
+c*.log
+d*.log
+probe.cjs
+*.bak
+*.bak2
+backup/

@@ -1,0 +1,3854 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lanxi MineCity Map</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ===== 设计令牌 ===== */
+  :root {
+    --text: #1c2433;
+    --text-secondary: #4a5568;
+    --muted: #8f9bb3;
+    --muted-light: #b8c4d6;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-soft: rgba(59,130,246,0.08);
+    --accent-bus: #3b82f6;
+    --accent-rail: #0ea5a0;
+    --accent-grid: #94a3b8;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --bg-map: #edf3f9;
+    --bg-card: #ffffff;
+    --bg-hover: rgba(59,130,246,0.04);
+    --border: rgba(28,36,51,0.07);
+    --border-light: rgba(28,36,51,0.04);
+    --shadow-xs: 0 1px 2px rgba(15,25,45,0.04);
+    --shadow-sm: 0 2px 6px rgba(15,25,45,0.06), 0 1px 3px rgba(15,25,45,0.02);
+    --shadow-md: 0 8px 24px rgba(15,25,45,0.08), 0 3px 8px rgba(15,25,45,0.04);
+    --shadow-lg: 0 16px 48px rgba(15,25,45,0.12), 0 4px 16px rgba(15,25,45,0.06);
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    --radius-full: 9999px;
+    --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    --font-mono: "SF Mono","Cascadia Code","Consolas",monospace;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: linear-gradient(135deg,#f7faff,#edf4fb);
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 标题栏 ===== */
+  header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 24px;
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border-light);
+    box-shadow: 0 8px 24px rgba(15,25,45,.05);
+    z-index: 10;
+  }
+  .header-title {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+  .header-title .main {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .header-title .sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .header-spacer { flex: 1; min-width: 12px; }
+
+  .header-btns {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .header-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-full);
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition);
+    user-select: none;
+    white-space: nowrap;
+  }
+  .header-btn:hover {
+    border-color: rgba(59,130,246,0.3);
+    background: var(--bg-hover);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+  .header-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.08);
+  }
+  .header-btn .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-bus { background: var(--accent-bus); }
+  .dot-rail { background: var(--accent-rail); }
+  .dot-grid { background: var(--accent-grid); }
+
+  /* ===== 地图容器 ===== */
+  main {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 12%,rgba(59,130,246,.08),transparent 28%),
+      radial-gradient(circle at 82% 85%,rgba(34,197,94,.06),transparent 26%),
+      var(--bg-map);
+    min-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  .map-mode-toggle {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 35;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 15px;
+    border: 1px solid rgba(28,36,51,.10);
+    border-radius: var(--radius-full);
+    background: rgba(255,255,255,.94);
+    box-shadow: var(--shadow-md);
+    color: var(--text-secondary);
+    font: 650 13px/1 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .map-mode-toggle:hover { transform: translateY(-1px); color: var(--text); }
+  .map-mode-toggle .mode-icon {
+    width: 22px; height: 22px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  }
+  .map-mode-toggle.railway {
+    color: #087b78;
+    border-color: rgba(14,165,160,.30);
+    background: rgba(242,255,254,.96);
+  }
+  .map-mode-toggle.railway .mode-icon { background: rgba(14,165,160,.13); color: #087b78; }
+  .mtr-control-stack {
+    position: absolute; top: 60px; left: 12px; z-index: 35;
+    display: none; width: min(600px, calc(100vw - 84px)); gap: 8px;
+    flex-direction: column; align-items: stretch;
+  }
+  body.mtr-mode .mtr-control-stack { display: flex; }
+  .mtr-layer-state {
+    display: block; align-self: flex-start; max-width: 100%; padding: 7px 11px;
+    border: 1px solid rgba(14,165,160,.18); border-radius: 10px;
+    background: rgba(255,255,255,.90); box-shadow: var(--shadow-sm);
+    color: var(--muted); font-size: 11px;
+  }
+  body.mtr-mode .header-btn[data-layer],
+  body.mtr-mode #importEditorBtn,
+  body.mtr-mode .nav-bar,
+  body.mtr-mode .route-panel,
+  body.mtr-mode .center-search { display: none !important; }
+
+  .mtr-nav {
+    display: grid; width: 70%; gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-rows: 40px 40px;
+  }
+  .mtr-nav-field:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .mtr-nav-field:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .mtr-nav-field { position: relative; }
+  .mtr-nav-field input {
+    width: 100%; height: 40px; padding: 0 13px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-full); outline: none; background: rgba(255,255,255,.96);
+    box-shadow: var(--shadow-md); color: var(--text); font: 13px inherit;
+  }
+  .mtr-nav-field input:focus { border-color: #0ea5a0; box-shadow: var(--shadow-md),0 0 0 3px rgba(14,165,160,.11); }
+  .mtr-plan-btn {
+    grid-column: 2; grid-row: 1 / 3; width: 44px; height: 88px;
+    border: none; border-radius: 14px; background: #0ea5a0;
+    color: #fff; font-size: 19px; cursor: pointer; box-shadow: 0 4px 12px rgba(14,165,160,.28);
+  }
+  .mtr-plan-btn:hover { background: #087b78; }
+  .mtr-preference { display:none; grid-template-columns:repeat(4,1fr); gap:6px; width:70%; }
+  .mtr-preference.visible { display:grid; }
+  .mtr-preference button { height:32px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,.94); color:var(--muted); font:650 11px inherit; white-space:nowrap; cursor:pointer; box-shadow:var(--shadow-sm); }
+  .mtr-preference button.active { border-color:#0ea5a0; background:#eafaf8; color:#087b78; box-shadow:0 0 0 2px rgba(14,165,160,.10); }
+  .mtr-route-panel {
+    display: none; width: 100%; padding: 12px 14px; border: 1px solid var(--border);
+    border-left: 4px solid #0ea5a0; border-radius: 14px; background: rgba(255,255,255,.96);
+    box-shadow: var(--shadow-lg); cursor: pointer;
+  }
+  body.mtr-mode .mtr-route-panel.visible { display: block; }
+  .mtr-route-panel strong { display:block; font-size:13px; margin-bottom:5px; }
+  .mtr-route-panel span { color:var(--muted); font-size:11px; line-height:1.5; }
+  .mtr-route-panel.selected { background:#effcfb; }
+  .mtr-itinerary {
+    display: none; width: 100%; max-height: min(48vh, 430px); overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 16px; background: rgba(255,255,255,.97);
+    box-shadow: var(--shadow-lg);
+  }
+  .mtr-itinerary.visible { display: block; }
+  .mtr-itinerary-title { padding: 12px 15px 9px; font-size: 13px; font-weight: 750; color: var(--text); }
+  .mtr-leg { position: relative; margin: 0 13px; padding: 11px 10px 13px 16px; border-top: 1px solid rgba(28,36,51,.08); border-left:4px solid var(--line-color); }
+  .mtr-leg-line { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:750; color:var(--text); }
+  .mtr-leg-line::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--line-color); box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line-color); }
+  .mtr-leg-from { margin-top:4px; color:var(--muted); font-size:11px; }
+  .mtr-leg-platform { margin-top:5px; color:#087b78; font-size:11px; font-weight:700; }
+  .mtr-leg-target { margin-top:10px; color:var(--text-secondary); font-size:12px; font-weight:650; }
+  .mtr-leg-target b { color:var(--text); }
+  .mtr-leg-toggle { display:flex; align-items:center; gap:6px; margin-top:9px; padding:3px 0; border:0; background:transparent; color:var(--muted); font:650 11px inherit; cursor:pointer; }
+  .mtr-leg-toggle .arrow { display:inline-block; font-size:18px; line-height:10px; transition:transform var(--transition); }
+  .mtr-leg-toggle[aria-expanded="true"] .arrow { transform:rotate(90deg); }
+  .mtr-leg-stops { position:relative; display:grid; gap:10px; margin:9px 0 1px 3px; padding:4px 0 4px 21px; }
+  .mtr-leg-stops[hidden] { display:none; }
+  .mtr-leg-stops::before { content:""; position:absolute; left:5px; top:10px; bottom:10px; width:3.9px; border-radius:4px; background:var(--line-color); }
+  .mtr-stop { position:relative; color:var(--text); font-size:14.3px; font-weight:600; line-height:1.25; }
+  .mtr-stop::before { content:""; position:absolute; left:-21px; top:2px; width:10.4px; height:10.4px; border:2.6px solid var(--line-color); border-radius:50%; background:#fff; }
+  .mtr-stop.endpoint { color:var(--text); font-weight:700; }
+
+  /* ===== 导航操作栏 ===== */
+  .nav-bar {
+    position: absolute;
+    top: 60px;
+    left: 12px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 380px;
+    max-width: 66vw;
+  }
+  /* 搜索输入行（寻找目的地 / 我的位置 共用） */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-md);
+    overflow: visible;
+    transition: box-shadow var(--transition), border-color var(--transition);
+    position: relative;
+  }
+  .nav-row:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md), 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .nav-row .nav-icon {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted-light);
+    font-size: 16px;
+  }
+  .nav-row .nav-loc-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin: 0 16px;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  .nav-row input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 0 6px;
+    font-size: 14px;
+    color: var(--text);
+    background: transparent;
+    min-width: 0;
+    font-family: inherit;
+    height: 42px;
+    line-height: 42px;
+  }
+  .nav-row input::placeholder { color: var(--muted-light); font-size: 13px; }
+  /* 搜索建议面板 */
+  .nav-search-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 6px;
+    display: none;
+    z-index: 40;
+    max-height: 280px;
+    overflow: auto;
+  }
+  /* 菱形路线按钮（蓝色底 + 白色向右箭头） */
+  .nav-route-btn {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transform: rotate(45deg);
+    border-radius: 6px;
+    margin: 1px;
+    transition: background var(--transition), box-shadow var(--transition);
+    box-shadow: 0 2px 6px rgba(59,130,246,0.3);
+  }
+  .nav-route-btn:hover {
+    background: var(--accent-hover);
+    box-shadow: 0 3px 10px rgba(59,130,246,0.45);
+  }
+  .nav-route-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* 白色向右箭头 */
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='5' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='12 5 19 12 12 19'/%3E%3C/svg%3E") center/60% no-repeat;
+    transform: rotate(-45deg);
+  }
+
+  /* 中间定位搜索框（点击后移动视角） */
+  .center-search {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    width: 320px;
+    max-width: 50vw;
+    display: flex;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-sm);
+    overflow: visible;
+    transition: box-shadow var(--transition), border-color var(--transition);
+  }
+  .center-search:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md), 0 0 0 3px rgba(59,130,246,0.1);
+  }
+  .center-search input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 0 14px;
+    font-size: 12px;
+    color: var(--text);
+    background: transparent;
+    min-width: 0;
+    font-family: inherit;
+    height: 32px;
+    line-height: 32px;
+  }
+  .center-search input::placeholder { color: var(--muted-light); font-size: 11px; }
+
+  /* 路线方案选择面板 */
+  .route-panel {
+    position: absolute;
+    top: 114px;
+    left: 12px;
+    z-index: 28;
+    width: 380px;
+    max-width: 66vw;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 0;
+    overflow: hidden;
+  }
+  .route-panel-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border-light);
+    letter-spacing: 0.03em;
+  }
+  .route-option {
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-light);
+    transition: background var(--transition);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .route-option:last-child { border-bottom: none; }
+  .route-option:hover { background: var(--bg-hover); }
+  .route-option.selected {
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+  }
+  .route-option .ro-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .route-option .ro-meta {
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .route-option .ro-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .ro-tag.highway { background: rgba(59,130,246,0.12); color: #2563eb; }
+  .ro-tag.fastest { background: rgba(217,163,0,0.16); color: #a16207; }
+  .ro-tag.distance { background: rgba(34,197,94,0.12); color: #15803d; }
+
+  /* 搜索建议条目（共用） */
+  .search-item {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+    transition: background var(--transition);
+  }
+  .search-item:hover { background: var(--bg-hover); }
+  .search-item .meta {
+    color: var(--muted);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .search-section-label {
+    padding: 8px 14px 3px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted-light);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .search-item b {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ===== 地图水印 ===== */
+  .map-watermark {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted-light);
+    text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+    pointer-events: none;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 浮动控件 ===== */
+  .floating { position: absolute; z-index: 20; }
+  .tool-box {
+    top: 18px;
+    right: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 4px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tool-box button {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+  }
+  .tool-box button:hover {
+    background: var(--bg-hover);
+    color: var(--accent);
+  }
+  .tool-box button:active {
+    background: var(--accent-soft);
+    transform: scale(0.95);
+  }
+
+  .info-pill {
+    left: 18px;
+    bottom: 18px;
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    padding: 7px 16px;
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--muted);
+    box-shadow: var(--shadow-sm);
+  }
+  .info-pill span { white-space: nowrap; }
+
+  /* ===== 弹出卡片 ===== */
+  .popup {
+    display: none;
+    min-width: 220px;
+    max-width: 280px;
+    background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-lg);
+  }
+  .popup .title {
+    font-weight: 700;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .popup .body {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .popup .buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .popup .buttons button {
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    transition: all var(--transition);
+  }
+  .popup .set-origin {
+    background: rgba(34,197,94,0.12);
+    color: #15803d;
+  }
+  .popup .set-origin:hover { background: rgba(34,197,94,0.2); }
+  .popup .set-dest {
+    background: rgba(239,68,68,0.1);
+    color: #b91c1c;
+  }
+  .popup .set-dest:hover { background: rgba(239,68,68,0.18); }
+
+  /* ===== 底栏 ===== */
+  footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 24px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-light);
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.6;
+    gap: 16px;
+  }
+  .footer-left {
+    flex: 1;
+    min-width: 0;
+  }
+  .footer-left p { margin: 0; }
+  .footer-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scale-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .scale-bar .bar {
+    width: 100px;
+    height: 3px;
+    background: var(--muted-light);
+    border-radius: 2px;
+    position: relative;
+  }
+  .scale-bar .bar::before,
+  .scale-bar .bar::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    width: 1px;
+    height: 7px;
+    background: var(--muted-light);
+  }
+  .scale-bar .bar::before { left: 0; }
+  .scale-bar .bar::after { right: 0; }
+  .scale-bar .label {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* ===== 导入覆盖层 ===== */
+  .import-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,16,30,0.5); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .import-modal {
+    width: 440px; max-width: 92vw; max-height: 70vh;
+    background: var(--bg-card); border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(20,32,51,0.04);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    animation: slideUp 0.2s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .import-modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px 14px;
+    font-size: 16px; font-weight: 700; color: var(--text);
+    border-bottom: 1px solid var(--border-light);
+  }
+  .import-modal-header .close {
+    background: none; border: none; font-size: 20px; cursor: pointer;
+    color: var(--muted); width: 32px; height: 32px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+  }
+  .import-modal-header .close:hover {
+    background: rgba(20,32,51,0.06);
+    color: var(--text);
+  }
+  .import-modal-body {
+    flex: 1; overflow: auto; padding: 14px 22px 18px;
+  }
+  .import-slot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: 8px; cursor: pointer;
+    transition: all var(--transition);
+  }
+  .import-slot:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: var(--shadow-xs);
+  }
+  .import-slot .name { font-weight: 600; font-size: 13px; color: var(--text); }
+  .import-slot .meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .import-slot .btn {
+    border-radius: var(--radius-sm); border: none; padding: 7px 16px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff;
+    transition: background var(--transition);
+    flex-shrink: 0; margin-left: 12px;
+  }
+  .import-slot .btn:hover { background: var(--accent-hover); }
+  .import-empty {
+    text-align: center; color: var(--muted); padding: 40px 20px;
+    font-size: 13px; line-height: 1.8;
+  }
+  .import-empty small { color: var(--muted-light); }
+
+  /* ===== 设置菜单 ===== */
+  .settings-overlay {
+    position: fixed; inset: 0; z-index: 220;
+    background: rgba(14,20,33,0.55); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .settings-modal {
+    width: min(560px, calc(100vw - 32px)); min-height: 330px; border-radius: 24px;
+    background: rgba(255,255,255,0.98); border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .settings-modal-header {
+    height: 58px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; border-bottom: 1px solid var(--border-light);
+    font-size: 16px; font-weight: 750;
+  }
+  .settings-modal-close { border: none; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+  .settings-modal-layout { display: grid; grid-template-columns: 132px 1fr; min-height: 272px; }
+  .settings-categories {
+    padding: 14px 10px; background: rgba(245,248,252,0.9);
+    border-right: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 5px;
+  }
+  .settings-category {
+    border: none; border-radius: 11px; padding: 10px 12px; text-align: left;
+    background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+  }
+  .settings-category.active { background: #fff; color: var(--accent); box-shadow: var(--shadow-sm); }
+  .settings-content { padding: 20px; }
+  .settings-section { display: none; }
+  .settings-section.active { display: block; }
+  .settings-empty { color: var(--muted); font-size: 12px; padding: 18px 4px; }
+  .settings-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 15px 16px; border-radius: 16px; background: rgba(245,248,252,0.9);
+    border: 1px solid var(--border); cursor: pointer;
+  }
+  .settings-option span { display: grid; gap: 3px; }
+  .settings-option strong { font-size: 13px; }
+  .settings-option small { color: var(--muted); font-size: 11px; }
+  .settings-option input { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 640px) {
+    header { flex-wrap: wrap; gap: 8px; padding: 8px 14px; }
+    .header-title .main { font-size: 15px; }
+    .header-btn { padding: 6px 10px; font-size: 11px; }
+    .nav-row { width: calc(100% - 28px); }
+    .tool-box { top: 12px; right: 12px; }
+    .info-pill { left: 12px; bottom: 12px; font-size: 10px; gap: 10px; }
+    .import-modal { width: 96vw; max-height: 80vh; border-radius: var(--radius-xl); }
+    .mtr-nav { width: 100%; }
+    .mtr-preference { width:100%; }
+  }
+</style>
+</head>
+<body>
+  <!-- 标题栏 -->
+  <header>
+    <div class="header-title">
+      <div class="main">Lanxi MineCity Map</div>
+      <div class="sub">Power by Open MineCity Map</div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="header-btns">
+      <button class="header-btn active" data-layer="bus">
+        <span class="dot dot-bus"></span>站点
+      </button>
+      <button class="header-btn active" data-layer="rail">
+        <span class="dot dot-rail"></span>铁路路线
+      </button>
+      <button class="header-btn active" data-layer="grid">
+        <span class="dot dot-grid"></span>区块网格
+      </button>
+      <button class="header-btn active" data-layer="buildings">
+        <span class="dot" style="background:#888"></span>建筑
+      </button>
+      <button class="header-btn" id="settingsBtn" style="color:var(--muted);font-weight:500">
+        ⚙ 设置
+      </button>
+      <button class="header-btn" id="importEditorBtn" style="color:var(--muted);font-weight:500">
+        📂 导入存档
+      </button>
+    </div>
+  </header>
+
+  <!-- 地图区 -->
+  <main>
+    <canvas id="mapCanvas"></canvas>
+
+    <button class="map-mode-toggle" id="mapModeToggle" type="button" aria-pressed="false">
+      <span class="mode-icon">轨</span><span id="mapModeToggleText">切换至 MTR 铁路</span>
+    </button>
+    <div class="mtr-control-stack">
+      <div class="mtr-nav" id="mtrNav">
+        <div class="mtr-nav-field"><input id="mtrOriginInput" placeholder="起点车站" autocomplete="off"><div id="mtrOriginPanel" class="nav-search-panel"></div></div>
+        <div class="mtr-nav-field"><input id="mtrDestInput" placeholder="终点车站" autocomplete="off"><div id="mtrDestPanel" class="nav-search-panel"></div></div>
+        <button class="mtr-plan-btn" id="mtrPlanBtn" title="规划铁路导航">→</button>
+      </div>
+      <div class="mtr-preference" id="mtrPreference" aria-label="铁路导航偏好">
+        <button type="button" data-mtr-preference="default" class="active">默认</button>
+        <button type="button" data-mtr-preference="bus">公交优先</button>
+        <button type="button" data-mtr-preference="metro">地铁优先</button>
+        <button type="button" data-mtr-preference="highSpeed">高速优先</button>
+      </div>
+      <div class="mtr-route-panel" id="mtrRoutePanel" title="单击预览，双击推送到游戏"></div>
+      <div class="mtr-itinerary" id="mtrItinerary" aria-live="polite"></div>
+      <div class="mtr-layer-state" id="mtrLayerState">正在读取 MTR 铁路数据…</div>
+    </div>
+
+    <!-- 导航操作栏 -->
+     <div class="nav-bar">
+       <!-- 我的位置 -->
+       <div class="nav-row" id="navLocRow">
+         <span class="nav-loc-dot"></span>
+         <input id="locInput" type="text" placeholder="我的位置" autocomplete="off">
+         <div id="locSearchPanel" class="nav-search-panel"></div>
+       </div>
+       <!-- 寻找目的地 + 启动导航 -->
+       <div class="nav-row" id="navDestRow">
+         <span class="nav-icon">&#128269;</span>
+         <input id="searchInput" type="text" placeholder="寻找目的地..." autocomplete="off">
+         <div id="searchPanel" class="nav-search-panel"></div>
+         <button class="nav-route-btn" id="navRouteBtn" title="开始导航"></button>
+       </div>
+     </div>
+
+    <!-- 路线方案选择面板 -->
+    <div class="route-panel" id="routePanel" style="display:none">
+      <div class="route-panel-header">选择路线方案</div>
+      <div id="routeOptions"></div>
+    </div>
+
+    <!-- 中间定位搜索框（点击后移动视角） -->
+    <div class="center-search" id="centerSearchWrap">
+      <input id="centerSearchInput" type="text" placeholder="搜索定位..." autocomplete="off">
+      <div id="centerSearchPanel" class="nav-search-panel" style="left:0;right:0"></div>
+    </div>
+
+    <!-- 水印 -->
+    <div class="map-watermark">Lanxi MineCity Map</div>
+
+    <!-- 浮动控件 -->
+    <div class="floating tool-box">
+      <button id="zoomIn" title="放大">+</button>
+      <button id="zoomOut" title="缩小">−</button>
+      <button id="resetView" title="重置">⟲</button>
+    </div>
+    <div class="floating info-pill">
+      <span id="coordText">坐标: -</span>
+      <span id="zoomText">缩放: 1.00×</span>
+    </div>
+    <div id="popup" class="floating popup">
+      <div id="popupTitle" class="title"></div>
+      <div id="popupBody" class="body"></div>
+      <div class="buttons">
+        <button id="setOriginBtn" class="set-origin">设为起点</button>
+        <button id="setDestBtn" class="set-dest">设为终点</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底栏 -->
+  <footer>
+    <div class="footer-left">
+      <p>"兰溪"指 游戏《Minecraft: Java Edition》中的游戏服务器，与现实中的浙江省金华市兰溪市无任何关联，仅为重名。</p>
+      <p>本站所有内容与操作均为游戏内虚拟内容，无任何现实意义与法律效力。</p>
+      <p>Minecraft is copyrighted by Mojang Studios and is not affiliated with this website.</p>
+    </div>
+    <div class="footer-right">
+      <div class="scale-bar">
+        <div class="bar"></div>
+        <span class="label">16 格 · 1 区块</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 导入编辑器存档覆盖层 -->
+  <div class="import-overlay" id="importOverlay">
+    <div class="import-modal">
+      <div class="import-modal-header">
+        <span>选择编辑器存档导入</span>
+        <button class="close" id="importOverlayClose">✕</button>
+      </div>
+      <div class="import-modal-body" id="importModalBody">
+        <div class="import-empty">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置菜单 -->
+  <div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-modal-header">
+        <span id="settingsTitle">⚙ 设置</span>
+        <button class="settings-modal-close" id="settingsModalClose" aria-label="关闭设置">×</button>
+      </div>
+      <div class="settings-modal-layout">
+        <nav class="settings-categories" aria-label="设置分类">
+          <button class="settings-category active" data-settings-category="general">通用</button>
+          <button class="settings-category" data-settings-category="art">美术</button>
+        </nav>
+        <div class="settings-content">
+          <section class="settings-section active" data-settings-section="general">
+            <div class="settings-empty">暂无通用设置</div>
+          </section>
+          <section class="settings-section" data-settings-section="art">
+            <label class="settings-option" for="showPlayerPositionSetting">
+              <span><strong>显示玩家位置</strong><small>在地图上显示绿色方向三角形</small></span>
+              <input id="showPlayerPositionSetting" type="checkbox" checked>
+            </label>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      buildRoutingModel,
+      buildPlaceOptions,
+      buildSearchItems,
+      buildNavGraph,
+      findNavPath,
+      computeRoute,
+      fitBounds,
+      formatDistance,
+      formatMinutes,
+      distance2D,
+      getCrossLayerInstruction,
+      traceBusRouteOnRoads
+    } from "./nav-geometry.js?v=4";
+
+    const SETTINGS_STORAGE_KEY = "pathTracing.uiSettings.v1";
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+    }
+
+    function createEmptyDataset() {
+      return {
+        manifest: null, entries: [],
+        city: null, district: null, districts: [],
+        roads: [], locations: [], busStops: [], busRoutes: [], busRoute: null,
+        railLines: [], railLine: null, operators: [], operator: null,
+        buildings: [], bounds: null,
+        stats: { fileCount: 0, roadCount: 0, roadSegmentCount: 0, locationCount: 0,
+          busStopCount: 0, railSegmentCount: 0, loadMs: 0 }
+      };
+    }
+
+    const canvas = document.getElementById("mapCanvas");
+    const ctx = canvas.getContext("2d");
+    const popup = document.getElementById("popup");
+    const popupTitle = document.getElementById("popupTitle");
+    const popupBody = document.getElementById("popupBody");
+    const searchInput = document.getElementById("searchInput");
+    const searchPanel = document.getElementById("searchPanel");
+    const locInput = document.getElementById("locInput");
+    const locSearchPanel = document.getElementById("locSearchPanel");
+    const centerSearchInput = document.getElementById("centerSearchInput");
+    const centerSearchPanel = document.getElementById("centerSearchPanel");
+    const routePanel = document.getElementById("routePanel");
+    const routeOptions = document.getElementById("routeOptions");
+    const statusText = document.getElementById("statusText") || { textContent: "" };
+    const coordText = document.getElementById("coordText");
+    const zoomText = document.getElementById("zoomText");
+    const mapModeToggle = document.getElementById("mapModeToggle");
+    const mapModeToggleText = document.getElementById("mapModeToggleText");
+    const mtrLayerState = document.getElementById("mtrLayerState");
+    const mtrOriginInput = document.getElementById("mtrOriginInput");
+    const mtrDestInput = document.getElementById("mtrDestInput");
+    const mtrOriginPanel = document.getElementById("mtrOriginPanel");
+    const mtrDestPanel = document.getElementById("mtrDestPanel");
+    const mtrPreference = document.getElementById("mtrPreference");
+    const mtrRoutePanel = document.getElementById("mtrRoutePanel");
+    const mtrItinerary = document.getElementById("mtrItinerary");
+
+    // 隐藏的状态跟踪（在界面上不显示）
+    const MIN_MAP_SCALE = 0.05;
+    const state = {
+      dataset: null,
+      routingModel: null,
+      placeOptions: [],
+      searchItems: [],
+      currentMode: "drive",
+      mapMode: "roads",
+      mtrData: null,
+      mtrPollInFlight: false,
+      mtrViewFitted: false,
+      mtrNavigation: null,
+      mtrPreference: "default",
+      currentRoute: null,
+      // 导航状态
+      navGraph: null,
+      navOrigin: null,         // { x, z, label }
+      navDest: null,           // { x, z, label }
+      navRoutes: [],           // [{ strategy, label, points, edges, distance }]
+      navSelectedIdx: -1,      // 选中的方案索引
+      selectedFeature: null,
+      layers: {
+        bus: true,
+        rail: true,
+        grid: true,
+        roads: true,
+        buildings: true,
+        labels: true,
+        traffic: true,
+        borders: true
+      },
+      view: { ox: 0, oy: 0, scale: 1 },
+      dragging: false,
+      dragOrigin: { x: 0, y: 0 },
+      movedDuringDrag: false,
+      mapWidth: 0,
+      mapHeight: 0,
+      importedFromEditor: false,  // 标记是否已导入编辑器数据，防止被自动刷新覆盖
+      settings: { showPlayerPosition: true },
+      playerPosition: null,
+      playerPollInFlight: false,
+      activeNavigation: false,
+      activeNavStrategy: null,
+      activeNavDestination: null,
+      navPushInFlight: false,
+      deviationSamples: 0,
+      lastAutoRerouteAt: 0
+    };
+
+    // POI 样式：综合现实中导航 app 配色
+    const POI_STYLE = {
+      PLAZA:      { color: "#e85d3a", label: "广" },   // 广场 - 橙红，类似高德
+      HOSPITAL:   { color: "#e53935", label: "医" },   // 医院 - 红色十字
+      PARK:       { color: "#43a047", label: "园" },   // 公园 - 绿色
+      SCHOOL:     { color: "#1e88e5", label: "学" },   // 学校 - 蓝色
+      SHOPPING:   { color: "#8e24aa", label: "购" },   // 购物 - 紫色
+      STATION:    { color: "#ff8f00", label: "站" },   // 车站 - 橙色
+      SCENIC:     { color: "#00acc1", label: "景" },   // 景点 - 青色
+      GOVERNMENT: { color: "#546e7a", label: "政" }    // 政府 - 蓝灰
+    };
+    const BUILDING_TYPE_ICONS = {
+      GENERAL:"🏢", RESIDENTIAL:"🏠", LODGING:"🏨", MEDICAL:"🏥", EDUCATION:"🏫",
+      OFFICE:"🏢", COMMERCIAL:"🛍", DINING:"🍴", GOVERNMENT:"🏛", TRANSPORT:"🚉",
+      CULTURE:"🎭", SPORTS:"🏟", SCENIC:"🗼", INDUSTRIAL:"🏭", PARKING:"🅿",
+      RELIGIOUS:"⛪", OTHER:"📍"
+    };
+    const BUILDING_TYPE_COLORS = {
+      GENERAL:"rgba(222,228,236,0.98)", RESIDENTIAL:"rgba(215,229,242,0.98)",
+      LODGING:"rgba(228,221,242,0.98)", MEDICAL:"rgba(242,215,217,0.98)",
+      EDUCATION:"rgba(215,233,238,0.98)", OFFICE:"rgba(222,228,236,0.98)",
+      COMMERCIAL:"rgba(242,225,201,0.98)", DINING:"rgba(241,214,200,0.98)",
+      GOVERNMENT:"rgba(229,223,211,0.98)", TRANSPORT:"rgba(213,227,239,0.98)",
+      CULTURE:"rgba(230,220,240,0.98)", SPORTS:"rgba(216,234,217,0.98)",
+      SCENIC:"rgba(215,235,216,0.98)", INDUSTRIAL:"rgba(209,214,220,0.98)",
+      PARKING:"rgba(216,222,229,0.98)", RELIGIOUS:"rgba(237,228,207,0.98)",
+      OTHER:"rgba(222,228,236,0.98)"
+    };
+    const PLACE_TYPE_ICONS = {
+      GENERAL:"📍", RESTAURANT:"🍴", SHOP:"🛍", CAFE:"☕", LODGING:"🛏",
+      MEDICAL:"🏥", EDUCATION:"🏫", OFFICE:"🏢", GOV_SERVICE:"🏛", CULTURE:"🎭",
+      ENTERTAINMENT:"🎮", SPORTS:"🏟", SCENIC:"🗼", SERVICE:"ℹ", TOILET:"🚻",
+      PARKING:"🅿", TRANSIT:"🚉", ENTRANCE:"🚪", OTHER:"◻"
+    };
+    function getPOIStyle(type) {
+      return POI_STYLE[type] || { color: "#8895a7", label: "点" };
+    }
+
+    function roadWorldWidth(lc, roadWidth) {
+      const width = Number(roadWidth);
+      return Number.isFinite(width) && width > 0 ? width : Math.max(0.5, (Number(lc) || 1) * 3);
+    }
+    // 比例尺：一大格 = 16 格（MC 里 1 个区块 = 16 个方块）。宽度随缩放变化，
+    // 缩放到极端时夹在 [24, 240] px，此时标签显示该宽度实际代表的格数。
+    function updateScaleBar() {
+      const bar = document.querySelector(".scale-bar .bar");
+      const label = document.querySelector(".scale-bar .label");
+      if (!bar) return;
+      const scale = state.view.scale || 1;
+      const px = Math.max(24, Math.min(240, 16 * scale));
+      bar.style.width = px.toFixed(1) + "px";
+      if (label) {
+        const blocks = Math.round(px / scale);
+        label.textContent = blocks === 16 ? "16 格 · 1 区块" : blocks + " 格";
+      }
+    }
+
+    // 只缩小视觉宽度；导航偏航边界仍使用真实 MC 总宽度。
+    function roadLineWidth(level, lc, roadWidth) {
+      return roadWorldWidth(lc, roadWidth) * 0.72;
+    }
+
+    // 道路等级名称映射
+    const LEVEL_NAMES = {
+      "HIGHWAY":"高速公路", "EXPRESSWAY":"快速公路", "STRATEGIC_ROUTE":"主要干线", "REGULAR_ROAD":"一般道路", "LANE":"小巷"
+    };
+
+    function setStatus(text) {
+      // 不作前端显示，保留以兼容
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      state.mapWidth = rect.width;
+      state.mapHeight = rect.height;
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      draw();
+      updateScaleBar();
+    }
+
+    function toScreen(x, z) {
+      return {
+        x: state.mapWidth / 2 + state.view.ox + x * state.view.scale,
+        y: state.mapHeight / 2 + state.view.oy + z * state.view.scale
+      };
+    }
+
+    function toWorld(x, y) {
+      return {
+        x: (x - state.mapWidth / 2 - state.view.ox) / state.view.scale,
+        z: (y - state.mapHeight / 2 - state.view.oy) / state.view.scale
+      };
+    }
+
+    function setViewport(bounds, padding = 70) {
+      const nextView = fitBounds(bounds, state.mapWidth, state.mapHeight, padding);
+      const scale = Math.max(MIN_MAP_SCALE, Math.min(100.0, nextView.scale));
+      state.view.scale = scale;
+      if (scale === nextView.scale) {
+        state.view.ox = nextView.ox;
+        state.view.oy = nextView.oy;
+      } else {
+        // fitBounds 按未夹紧的 scale 计算 ox/oy（ox = -中心 · scale）；夹紧生效时
+        // 必须按同一中心用新比例重算，否则视图会被整体平移、可能跑出屏幕。
+        const ratio = scale / nextView.scale;
+        state.view.ox = nextView.ox * ratio;
+        state.view.oy = nextView.oy * ratio;
+      }
+      zoomText.textContent = `缩放: ${state.view.scale.toFixed(2)}×`;
+      draw();
+    }
+
+    function populateSelectors() {
+      // 保留空实现以兼容原有路由调用逻辑
+    }
+    function renderServices() {}
+    function renderPlaces() {}
+    function updateHeader(dataset) {}
+
+    function _centerFromBorder(border) {
+      if (!border || !border.length) return { x: 0, z: 0 };
+      let sx = 0, sz = 0;
+      for (const p of border) { sx += p.x; sz += p.z; }
+      return { x: sx / border.length, z: sz / border.length };
+    }
+
+    function _findCoordById(id) {
+      // 先在 searchItems 中查找（涵盖地标、巴士站、道路、建筑、场所、区域）
+      const si = state.searchItems.find(e => e.id === id);
+      if (si) return si.coord;
+
+      // 建筑
+      const bldg = state.dataset.buildings?.find(b => b.id === id);
+      if (bldg) {
+        if (bldg.labelX != null && bldg.labelZ != null) return { x: bldg.labelX, z: bldg.labelZ };
+        if (bldg.rects?.length) { const r = bldg.rects[0]; return { x: (r.x1 + r.x2) / 2, z: (r.z1 + r.z2) / 2 }; }
+        if (bldg.border?.length) return _centerFromBorder(bldg.border);
+        return null;
+      }
+
+      // 城区 / 城市
+      const dist = state.dataset.districts?.find(d => d.id === id)
+        || (state.dataset.city?.id === id ? state.dataset.city : null);
+      if (dist) {
+        if (dist.labelX != null && dist.labelZ != null) return { x: dist.labelX, z: dist.labelZ };
+        return _centerFromBorder(dist.border);
+      }
+
+      // 场所
+      if (id.startsWith("place_")) {
+        const lastIdx = id.lastIndexOf("_");
+        const bId = id.substring("place_".length, lastIdx);
+        const mIdx = parseInt(id.substring(lastIdx + 1));
+        const bldg2 = state.dataset.buildings?.find(b => b.id === bId);
+        if (bldg2?.places?.[mIdx]) {
+          const m = bldg2.places[mIdx];
+          return { x: m.x, z: m.z };
+        }
+      }
+      return null;
+    }
+
+    function focusEntity(id) {
+      const coord = _findCoordById(id);
+      if (!coord) return;
+      const point = { x: coord.x, z: coord.z };
+      const bounds = { minX: point.x - 35, maxX: point.x + 35, minZ: point.z - 30, maxZ: point.z + 30 };
+      setViewport(bounds, 90);
+      coordText.textContent = `坐标: ${Math.round(point.x)}, ${Math.round(point.z)}`;
+    }
+
+    // 高亮搜索关键词
+    function _highlight(text, query) {
+      const value = String(text ?? "");
+      if (!query) return escapeHtml(value);
+      const idx = value.toLowerCase().indexOf(query.toLowerCase());
+      if (idx < 0) return escapeHtml(value);
+      return escapeHtml(value.slice(0, idx)) + "<b>" + escapeHtml(value.slice(idx, idx + query.length))
+        + "</b>" + escapeHtml(value.slice(idx + query.length));
+    }
+
+    // 通用搜索建议渲染，focusOnSelect 控制点击后是否移动视角
+    function renderSearchFor(inputEl, panelEl, focusOnSelect = false) {
+      const query = inputEl.value;
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) { panelEl.style.display = "none"; return; }
+      const results = state.searchItems
+        .filter((item) => item.label.toLowerCase().includes(normalized) || item.id.toLowerCase().includes(normalized))
+        .slice(0, 10);
+      if (!results.length) {
+        panelEl.innerHTML = `<div class="search-item"><span>没有匹配"${escapeHtml(query)}"的结果</span><span class="meta">试试其他关键词</span></div>`;
+      } else {
+        panelEl.innerHTML = results
+          .map((item) => `<div class="search-item" data-id="${escapeHtml(item.id)}">
+            <span>${_highlight(item.label, query)}</span>
+            <span class="meta">${escapeHtml(item.kind)} · ${escapeHtml(item.secondary)}</span>
+          </div>`).join("");
+      }
+      panelEl.style.display = "block";
+      panelEl.querySelectorAll("[data-id]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const mainSpan = el.querySelector("span");
+          const txt = mainSpan ? mainSpan.textContent.trim() : "";
+          inputEl.value = txt;
+          inputEl.dataset.selectedId = el.dataset.id;
+          if (focusOnSelect) {
+            focusEntity(el.dataset.id);
+          }
+          inputEl.blur();
+          panelEl.style.display = "none";
+        });
+      });
+    }
+
+    function renderSearch(query = "") {
+      renderSearchFor(searchInput, searchPanel);
+    }
+
+    // ===== 导航系统 =====
+
+    function _findSearchItemByName(name, selectedId = "") {
+      if (!name) return null;
+      const trimmed = name.trim().toLowerCase();
+      const selected = selectedId && state.searchItems.find(
+        (si) => si.id === selectedId && si.label.toLowerCase() === trimmed
+      );
+      if (selected) return selected;
+      return state.searchItems.find(
+        (si) => si.label.toLowerCase() === trimmed
+      ) || null;
+    }
+
+    /** 通过名称从 searchItems 中解析坐标 */
+    function _findCoordByName(name) {
+      return _findSearchItemByName(name)?.coord || null;
+    }
+
+    /** 计算并显示路线方案 */
+    function computeAndShowRoutes() {
+      const originName = locInput.value.trim();
+      const destName = searchInput.value.trim();
+      if (!originName || !destName) return;
+
+      const originItem = _findSearchItemByName(originName, locInput.dataset.selectedId);
+      const destItem = _findSearchItemByName(destName, searchInput.dataset.selectedId);
+      const originCoord = originItem?.coord;
+      const destCoord = destItem?.coord;
+      if (!originCoord || !destCoord) {
+        showNavToast("未找到匹配的起点或终点，请从候选列表中选择", true);
+        return;
+      }
+
+      // 构建导航图（缓存复用）
+      if (!state.navGraph) {
+        state.navGraph = buildNavGraph(state.dataset);
+      }
+
+      // 计算三套算法的路线：综合最优（最短时间）/ 最短距离 / 高速优先
+      const routeFastest = findNavPath(state.navGraph, originCoord, destCoord, "fastest");
+      const routeShortest = findNavPath(state.navGraph, originCoord, destCoord, "distance");
+      const routeHighway = findNavPath(state.navGraph, originCoord, destCoord, "highway");
+
+      state.navOrigin = { ...originCoord, label: originName };
+      state.navDest = {
+        ...destCoord,
+        label: destName,
+        kind: destItem.kind,
+        arrivalPolygons: destItem.arrivalPolygons || []
+      };
+
+      const routes = [];
+      const pushRoute = (route, strategy, label, tagClass) => {
+        if (!route) return;
+        // 与已加入的方案完全一致时标注"（同）"，避免出现两条一模一样的路线
+        const same = routes.some(r => r.distance === route.distance
+          && r.edges.length === route.edges.length);
+        routes.push({ ...route, strategy, label: same ? label + "（同）" : label, tagClass });
+      };
+      pushRoute(routeFastest, "fastest", "综合最优", "fastest");
+      pushRoute(routeShortest, "distance", "最短距离", "distance");
+      pushRoute(routeHighway, "highway", "高速优先", "highway");
+
+      if (routes.length === 0) {
+        // 原先这里会直接显示一个空的“选择路线方案”面板，看起来像按钮坏了。
+        state.navRoutes = [];
+        state.navSelectedIdx = -1;
+        routeOptions.innerHTML =
+          `<div class="ro-meta">没有可达路线：请确认起终点，或先在编辑器中同步道路数据</div>`;
+        routePanel.style.display = "block";
+        showNavToast("没有可达路线", true);
+        draw();
+        return;
+      }
+
+      state.navRoutes = routes;
+      state.navSelectedIdx = -1;
+
+      // 渲染路线选项
+      routeOptions.innerHTML = routes.map((r, i) => `
+        <div class="route-option" data-idx="${i}">
+          <span class="ro-label">
+            ${r.label}
+            <span class="ro-tag ${r.tagClass}">${r.strategy === "highway" ? "高速优先"
+              : (r.strategy === "fastest" ? "综合最优" : "最短距离")}</span>
+          </span>
+          <span class="ro-meta">${formatDistance(r.distance)}</span>
+        </div>
+      `).join("");
+
+      routeOptions.querySelectorAll(".route-option").forEach((el) => {
+        el.addEventListener("click", () => {
+          const idx = parseInt(el.dataset.idx);
+          state.navSelectedIdx = idx;
+          routeOptions.querySelectorAll(".route-option").forEach(e => e.classList.remove("selected"));
+          el.classList.add("selected");
+          draw();
+          // 推送统一改到"开始导航"（蓝色三角形）上：这里只负责选中方案
+        });
+      });
+
+      routePanel.style.display = "block";
+      draw();
+    }
+
+    /** 获取 API 基础 URL */
+    function getNavApiBase() {
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        return window.location.origin;
+      }
+      return "";
+    }
+
+    function loadUiSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || "{}");
+        if (typeof saved.showPlayerPosition === "boolean") {
+          state.settings.showPlayerPosition = saved.showPlayerPosition;
+        }
+      } catch { /* 使用默认设置 */ }
+      document.getElementById("showPlayerPositionSetting").checked = state.settings.showPlayerPosition;
+    }
+
+    function persistUiSettings() {
+      try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(state.settings)); }
+      catch { /* 设置仍在当前页面会话内有效 */ }
+    }
+
+    function initSettingsMenu() {
+      const overlay = document.getElementById("settingsOverlay");
+      const checkbox = document.getElementById("showPlayerPositionSetting");
+      document.getElementById("settingsBtn").addEventListener("click", () => { overlay.style.display = "flex"; });
+      document.getElementById("settingsModalClose").addEventListener("click", () => { overlay.style.display = "none"; });
+      overlay.addEventListener("click", event => { if (event.target === overlay) overlay.style.display = "none"; });
+      document.querySelectorAll("[data-settings-category]").forEach(button => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-settings-category]").forEach(el => el.classList.toggle("active", el === button));
+          document.querySelectorAll("[data-settings-section]").forEach(el => {
+            el.classList.toggle("active", el.dataset.settingsSection === button.dataset.settingsCategory);
+          });
+        });
+      });
+      checkbox.addEventListener("change", () => {
+        state.settings.showPlayerPosition = checkbox.checked;
+        if (!state.settings.showPlayerPosition) state.playerPosition = null;
+        persistUiSettings();
+        pollPlayerPosition();
+        draw();
+      });
+      window.addEventListener("storage", event => {
+        if (event.key !== SETTINGS_STORAGE_KEY) return;
+        loadUiSettings();
+        if (!state.settings.showPlayerPosition) state.playerPosition = null;
+        pollPlayerPosition();
+        draw();
+      });
+    }
+
+    // —— 收费区：进入范围自动识别"已进入某某高速" ——
+    function pointInPolygon(x, z, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].x, zi = polygon[i].z;
+        const xj = polygon[j].x, zj = polygon[j].z;
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    /** 收费区 → 取区域内节点所属路线中等级最高的一条（与编辑器同一判断标准）。 */
+    function tollZoneRoadName(zone) {
+      const rankOf = { LANE: 0, REGULAR_ROAD: 1, STRATEGIC_ROUTE: 2, EXPRESSWAY: 3, HIGHWAY: 4 };
+      const candidates = (state.dataset?.roads || []).filter(road => {
+        const pts = [];
+        (road.path || []).forEach(p => pts.push(p));
+        (road.segments || []).forEach(seg => (seg.path || []).forEach(p => pts.push(p)));
+        return pts.some(p => p && pointInPolygon(p.x, p.z, zone.border));
+      });
+      if (!candidates.length) return "";
+      let best = candidates[0];
+      candidates.forEach(road => {
+        if ((rankOf[road.level] ?? 1) > (rankOf[best.level] ?? 1)) best = road;
+      });
+      return best.name || best.id || "";
+    }
+
+    /** 每次刷新玩家位置时调用：进入/离开收费区只在变化时播报一次。 */
+    function checkTollZoneEntry() {
+      const p = state.playerPosition;
+      const zones = (state.dataset?.districts || [])
+        .filter(d => d.level === "toll" && Array.isArray(d.border) && d.border.length >= 3);
+      if (!p || !zones.length) { state._tollZoneId = null; return; }
+      const zone = zones.find(z => pointInPolygon(p.x, p.z, z.border));
+      if (!zone) { state._tollZoneId = null; return; }
+      if (state._tollZoneId === zone.id) return;
+      state._tollZoneId = zone.id;
+      const roadName = tollZoneRoadName(zone);
+      const zoneLabel = zone.nameZh || zone.name || "收费区";
+      showNavToast(roadName ? "已进入 " + roadName + "（" + zoneLabel + "）"
+                            : "已进入收费区 " + zoneLabel, false);
+    }
+
+    async function pollPlayerPosition() {
+      if (state.playerPollInFlight || (!state.settings.showPlayerPosition && !state.activeNavigation)) return;
+      state.playerPollInFlight = true;
+      try {
+        const response = await fetch(getNavApiBase() + "/api/player", { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        state.playerPosition = data.available
+          && Number.isFinite(data.x) && Number.isFinite(data.z) && Number.isFinite(data.yaw)
+          ? { x: data.x, y: data.y, z: data.z, yaw: data.yaw }
+          : null;
+        draw();
+        if (state.playerPosition) void maybeAutoReroute();
+        checkTollZoneEntry();
+      } catch {
+        if (state.playerPosition) { state.playerPosition = null; draw(); }
+      } finally {
+        state.playerPollInFlight = false;
+      }
+    }
+
+    function closestDistanceToRoadRoute(coord, route) {
+      if (!route?.points?.length) return { distance: Infinity, edge: null };
+      const first = Number.isInteger(route.roadStartIndex) ? route.roadStartIndex : 0;
+      const last = Number.isInteger(route.roadEndIndex) ? route.roadEndIndex : route.points.length - 1;
+      let bestSq = Infinity;
+      let bestEdge = null;
+      for (let i = first; i < last; i++) {
+        const a = route.points[i], b = route.points[i + 1];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const lenSq = dx * dx + dz * dz;
+        if (lenSq < 1e-9) continue;
+        const t = Math.max(0, Math.min(1, ((coord.x - a.x) * dx + (coord.z - a.z) * dz) / lenSq));
+        const ddx = coord.x - (a.x + dx * t);
+        const ddz = coord.z - (a.z + dz * t);
+        const distanceSq = ddx * ddx + ddz * ddz;
+        if (distanceSq < bestSq) {
+          bestSq = distanceSq;
+          bestEdge = {
+            roadLevel: a.roadLevel || b.roadLevel,
+            laneCount: Number(a.laneCount) || Number(b.laneCount),
+            roadWidth: Number(a.roadWidth) || Number(b.roadWidth)
+          };
+        }
+      }
+      return { distance: Math.sqrt(bestSq), edge: bestEdge };
+    }
+
+    function deviationLimit(edge) {
+      return roadWorldWidth(edge?.laneCount, edge?.roadWidth) / 2;
+    }
+
+    function pointToPolygonEdgeDistance(point, polygon) {
+      let bestSq = Infinity;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const a = polygon[j], b = polygon[i];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const lenSq = dx * dx + dz * dz;
+        const t = lenSq < 1e-9 ? 0 : Math.max(0, Math.min(1,
+          ((point.x - a.x) * dx + (point.z - a.z) * dz) / lenSq));
+        const px = a.x + dx * t, pz = a.z + dz * t;
+        bestSq = Math.min(bestSq, (point.x - px) ** 2 + (point.z - pz) ** 2);
+      }
+      return Math.sqrt(bestSq);
+    }
+
+    function isPointInsidePolygon(point, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const a = polygon[i], b = polygon[j];
+        if ((a.z > point.z) !== (b.z > point.z)
+            && point.x < (b.x - a.x) * (point.z - a.z) / (b.z - a.z) + a.x) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function hasArrivedAtDestination(player, destination) {
+      const polygons = destination?.arrivalPolygons || [];
+      if (polygons.length > 0) {
+        return polygons.some(polygon => polygon.length >= 3
+          && (isPointInsidePolygon(player, polygon)
+            || pointToPolygonEdgeDistance(player, polygon) <= 2));
+      }
+      return Math.hypot(player.x - destination.x, player.z - destination.z) <= 5;
+    }
+
+    async function maybeAutoReroute() {
+      if (!state.activeNavigation || state.navPushInFlight || !state.playerPosition
+          || !state.navGraph || !state.activeNavDestination) return;
+      const route = state.navRoutes[state.navSelectedIdx];
+      if (!route) return;
+
+      if (hasArrivedAtDestination(state.playerPosition, state.activeNavDestination)) {
+        await clearGameNavRoute();
+        return;
+      }
+
+      const nearest = closestDistanceToRoadRoute(state.playerPosition, route);
+      if (nearest.distance <= deviationLimit(nearest.edge)) {
+        state.deviationSamples = 0;
+        return;
+      }
+      state.deviationSamples++;
+      if (state.deviationSamples < 2 || Date.now() - state.lastAutoRerouteAt < 2500) return;
+
+      // Respect an in-game cancellation (Alt/delete) instead of silently restoring it.
+      try {
+        const statusResponse = await fetch(getNavApiBase() + "/api/nav/route", { cache: "no-store" });
+        const status = statusResponse.ok ? await statusResponse.json() : null;
+        if (!status?.active) {
+          state.activeNavigation = false;
+          return;
+        }
+      } catch {
+        return;
+      }
+
+      const rerouted = findNavPath(
+        state.navGraph,
+        { x: state.playerPosition.x, y: state.playerPosition.y, z: state.playerPosition.z },
+        state.activeNavDestination,
+        state.activeNavStrategy || route.strategy || "distance"
+      );
+      if (!rerouted) return;
+
+      const replacement = {
+        ...rerouted,
+        strategy: state.activeNavStrategy || route.strategy || "distance",
+        label: route.label,
+        tagClass: route.tagClass
+      };
+      state.navRoutes[state.navSelectedIdx] = replacement;
+      state.navOrigin = { x: state.playerPosition.x, z: state.playerPosition.z, label: "当前位置" };
+      const selectedMeta = routeOptions.querySelector(".route-option.selected .ro-meta");
+      if (selectedMeta) selectedMeta.textContent = formatDistance(replacement.distance);
+      draw();
+      await pushRouteToGame(state.navSelectedIdx, { auto: true });
+    }
+
+    /** 检测是否从 file:// 协议打开（会导致 CORS 推送失败） */
+    function isFileProtocol() {
+      return window.location.protocol === "file:";
+    }
+
+    /** 清除游戏端导航路线 */
+    async function clearGameNavRoute() {
+      state.activeNavigation = false;
+      state.activeNavDestination = null;
+      state.deviationSamples = 0;
+      if (isFileProtocol()) return;
+      try {
+        await fetch(getNavApiBase() + "/api/nav/route", { method: "DELETE" });
+      } catch (e) {
+        // 游戏未运行或网络不通，静默忽略
+      }
+    }
+
+    /** 将选中路线推送到游戏端（带确认框） */
+    async function pushRouteToGame(idx, options = {}) {
+      if (idx < 0 || idx >= state.navRoutes.length) return;
+      const route = state.navRoutes[idx];
+      if (!route || !route.points || route.points.length < 2) return;
+      const isAutoReroute = options.auto === true;
+
+      if (isFileProtocol()) {
+        showNavToast("请通过当前页面地址访问此页面", true);
+        return;
+      }
+
+      // 构建确认信息
+      const destination = state.navDest ? (state.navDest.label || "目的地") : "目的地";
+      const totalDist = route.distance || 0;
+      const distStr = totalDist >= 1000 ? (totalDist / 1000).toFixed(1) + " km" : Math.round(totalDist) + " m";
+      const ptsCount = route.points.length;
+      const msg = "确认推送导航到游戏？\n\n目的地: " + destination + "\n距离: " + distStr + "\n路点: " + ptsCount + " 个\n\n点击确定开始导航";
+      if (!isAutoReroute && !confirm(msg)) return;
+
+      // 1. 收集所有路点
+      const allPoints = route.points.map(p => [
+        Math.round(p.x * 100) / 100,
+        Math.round(p.z * 100) / 100,
+        Number.isFinite(p.y) ? Math.round(p.y * 100) / 100 : null
+      ]);
+      const roadStartIndex = Number.isInteger(route.roadStartIndex) ? route.roadStartIndex : 0;
+      const roadEndIndex = Number.isInteger(route.roadEndIndex) ? route.roadEndIndex : allPoints.length - 1;
+
+      // 2. 计算转弯指令
+      const turns = [];
+      const routePointIndexAtOrAfter = (coord, fromIndex) => {
+        let pointIndex = -1;
+        let bestSq = Infinity;
+        for (let i = Math.max(0, fromIndex); i <= roadEndIndex; i++) {
+          const dx = allPoints[i][0] - coord.x;
+          const dz = allPoints[i][1] - coord.z;
+          const distSq = dx * dx + dz * dz;
+          if (distSq <= 0.0004) return i;
+          if (distSq < bestSq) { bestSq = distSq; pointIndex = i; }
+        }
+        return pointIndex;
+      };
+      let edgeCursor = 0;
+      const edgePointRanges = (route.edges || []).map(edge => {
+        const path = edge.path || [];
+        if (path.length === 0) return { start: edgeCursor, end: edgeCursor };
+        let start = routePointIndexAtOrAfter(path[0], edgeCursor);
+        if (start < 0) start = edgeCursor;
+        let end = start;
+        for (let i = 1; i < path.length; i++) {
+          const dx = path[i].x - path[i - 1].x;
+          const dz = path[i].z - path[i - 1].z;
+          if (dx * dx + dz * dz <= 0.0004) continue;
+          const next = routePointIndexAtOrAfter(path[i], end + 1);
+          if (next >= 0) end = next;
+        }
+        edgeCursor = end;
+        return { start, end };
+      });
+      const crossTurnKeys = new Set();
+      (route.edges || []).forEach((edge, edgeIndex) => {
+        if (!edge.crossLayer) return;
+        const fromLayer = edge.startElevationLayer || edge.elevationLayer || "GROUND";
+        const toLayer = edge.endElevationLayer || edge.elevationLayer || "GROUND";
+        if (fromLayer === toLayer) return;
+        const connectionPoint = edge.path?.[0];
+        if (!connectionPoint) return;
+        const pointIndex = edgePointRanges[edgeIndex]?.start ?? roadStartIndex;
+        const direction = getCrossLayerInstruction(route.edges || [], edgeIndex);
+        if (!direction) return;
+        const key = `${pointIndex}:${direction}`;
+        if (!crossTurnKeys.has(key)) {
+          crossTurnKeys.add(key);
+          turns.push({ direction, blocksAhead: 0, pointIndex });
+        }
+      });
+      const navigationEdges = (route.edges || []).map((edge, edgeIndex) => ({
+        edge,
+        pointRange: edgePointRanges[edgeIndex]
+      })).filter(entry => !entry.edge.auxiliary);
+      const roadTurnKeys = new Set();
+      for (let edgeIndex = 0; edgeIndex + 1 < navigationEdges.length; edgeIndex++) {
+        const beforeEntry = navigationEdges[edgeIndex];
+        const afterEntry = navigationEdges[edgeIndex + 1];
+        const beforeEdge = beforeEntry.edge;
+        const afterEdge = afterEntry.edge;
+        if (beforeEdge.crossLayer || afterEdge.crossLayer
+            || beforeEdge.roadId === afterEdge.roadId) continue;
+        const beforePath = beforeEdge.path || [];
+        const afterPath = afterEdge.path || [];
+        if (beforePath.length < 2 || afterPath.length < 2) continue;
+        const prev = beforePath[beforePath.length - 2], cur = beforePath[beforePath.length - 1];
+        const nextStart = afterPath[0], next = afterPath[1];
+        const dx1 = cur.x - prev.x, dz1 = cur.z - prev.z;
+        const dx2 = next.x - nextStart.x, dz2 = next.z - nextStart.z;
+        const cross = dx1 * dz2 - dz1 * dx2;
+        const dot = dx1 * dx2 + dz1 * dz2;
+        const len1 = Math.sqrt(dx1 * dx1 + dz1 * dz1);
+        const len2 = Math.sqrt(dx2 * dx2 + dz2 * dz2);
+        if (len1 < 0.1 || len2 < 0.1) continue;
+        const sinAngle = cross / (len1 * len2);
+        const cosAngle = dot / (len1 * len2);
+        if (Math.abs(sinAngle) < 0.25 || cosAngle > 0.85) continue;
+        const dir = cross > 0 ? "RIGHT" : "LEFT";
+        const pointIndex = beforeEntry.pointRange?.end
+          ?? routePointIndexAtOrAfter(cur, roadStartIndex);
+        const transitionKey = `${beforeEdge.roadId}→${afterEdge.roadId}:${pointIndex}`;
+        if (roadTurnKeys.has(transitionKey)) continue;
+        roadTurnKeys.add(transitionKey);
+        turns.push({ direction: dir, blocksAhead: 0, pointIndex });
+      }
+      // 跨层指令和普通转弯统一按路线先后排列；同一点优先播报换层。
+      turns.sort((a, b) => a.pointIndex - b.pointIndex
+        || Number(!["BRIDGE_UP", "BRIDGE_DOWN", "TUNNEL_ENTER", "TUNNEL_EXIT", "RAMP_LEFT", "RAMP_RIGHT", "RAMP_STRAIGHT"].includes(a.direction))
+        - Number(!["BRIDGE_UP", "BRIDGE_DOWN", "TUNNEL_ENTER", "TUNNEL_EXIT", "RAMP_LEFT", "RAMP_RIGHT", "RAMP_STRAIGHT"].includes(b.direction)));
+
+      // 3. 获取道路等级和限速
+      let speedLimit = 50;
+      if (route.edges && route.edges.length > 0) {
+        const levelCounts = {};
+        route.edges.forEach(e => {
+          const lv = e.roadLevel || "REGULAR_ROAD";
+          levelCounts[lv] = (levelCounts[lv] || 0) + e.distance;
+        });
+        let maxDist = 0, bestLevel = "REGULAR_ROAD";
+        for (const [lv, dist] of Object.entries(levelCounts)) {
+          if (dist > maxDist) { maxDist = dist; bestLevel = lv; }
+        }
+        switch (bestLevel) {
+          case "HIGHWAY":         speedLimit = 120; break;
+          case "EXPRESSWAY":      speedLimit = 80; break;
+          case "STRATEGIC_ROUTE": speedLimit = 60; break;
+          case "REGULAR_ROAD":    speedLimit = 50; break;
+          case "LANE":            speedLimit = 30; break;
+        }
+      }
+
+      // 4. POST 到游戏
+      const payload = {
+        points: allPoints,
+        turns,
+        turnsAuthoritative: true,
+        destination,
+        speedLimit,
+        totalDistance: Math.round(totalDist),
+        roadStartIndex,
+        roadEndIndex,
+        arrivalPolygons: (state.navDest?.arrivalPolygons || []).map(polygon =>
+          polygon.map(point => [point.x, point.z]))
+      };
+
+      console.log("[PushNav] 推送数据:", JSON.stringify(payload).substring(0, 200));
+
+      state.navPushInFlight = true;
+      try {
+        const url = getNavApiBase() + "/api/nav/route";
+        console.log("[PushNav] 请求 URL:", url);
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        console.log("[PushNav] 响应状态:", resp.status);
+        if (!resp.ok) {
+          const errText = await resp.text().catch(() => "未知错误");
+          console.error("[PushNav] 服务器错误:", resp.status, errText);
+          throw new Error("HTTP " + resp.status + ": " + errText.substring(0, 60));
+        }
+        const result = await resp.json();
+        console.log("[PushNav] 成功:", result);
+        const pts = (result && typeof result.points === 'number') ? result.points : 0;
+        state.activeNavigation = true;
+        state.activeNavStrategy = route.strategy || state.activeNavStrategy || "distance";
+        state.activeNavDestination = state.navDest ? { ...state.navDest } : state.activeNavDestination;
+        state.navSelectedIdx = idx;
+        state.deviationSamples = 0;
+        if (isAutoReroute) state.lastAutoRerouteAt = Date.now();
+        showNavToast(isAutoReroute
+          ? "检测到偏航，已重新规划路线"
+          : "已推送到游戏: " + pts + " 点 → " + destination, false);
+
+        // 顺便推送模组中最新的道路存档。
+        if (!isAutoReroute) await pushLatestRoadData();
+      } catch (e) {
+        console.error("[PushNav] 推送异常:", e);
+        showNavToast("推送失败: " + e.message, true);
+      } finally {
+        state.navPushInFlight = false;
+      }
+    }
+
+    /** 推送最新道路数据到游戏 /api/push-points */
+    async function pushLatestRoadData() {
+      try {
+        const savesResponse = await fetch(getNavApiBase() + "/api/saves?scope=public", { cache: "no-store" });
+        if (!savesResponse.ok) { console.log("[PushRoad] 模组存档读取失败，跳过"); return; }
+        let slots = await savesResponse.json();
+        if (!Array.isArray(slots) || slots.length === 0) { console.log("[PushRoad] 存档列表为空"); return; }
+
+        // 按模组时间排序，取最新。
+        slots.sort((a, b) => Number(b.time || 0) - Number(a.time || 0));
+        const latest = slots[0];
+        const snapshot = latest && (latest.snapshot || latest.data);
+        if (!snapshot) { console.log("[PushRoad] 最新存档无效"); return; }
+
+        const payload = {
+          roads: snapshot.roads || [],
+          nodes: snapshot.nodes || [],
+          connections: snapshot.connections || [],
+          savedDistricts: snapshot.savedDistricts || [],
+          savedBuildings: snapshot.savedBuildings || [],
+          buildingCounter: snapshot.buildingCounter || 0
+        };
+
+        console.log("[PushRoad] 推送道路数据: " + (payload.roads.length) + " 条路, " + (payload.nodes.length) + " 个节点");
+        const resp = await fetch(getNavApiBase() + "/api/push-points", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          console.log("[PushRoad] 道路数据推送成功");
+        } else {
+          console.warn("[PushRoad] 道路推送返回 " + resp.status);
+        }
+      } catch (e) {
+        console.warn("[PushRoad] 道路推送异常（游戏可能未运行）:", e.message);
+      }
+    }
+
+    /** 推送确认提示 msg 消息, isError 是否为错误 */
+    function showNavToast(msg, isError) {
+      const existing = document.getElementById("navToast");
+      if (existing) existing.remove();
+      const toast = document.createElement("div");
+      toast.id = "navToast";
+      const bgColor = isError ? "rgba(239,68,68,0.95)" : "rgba(34,197,94,0.95)";
+      toast.style.cssText = `
+        position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;
+        background:${bgColor};color:#fff;padding:10px 20px;border-radius:24px;
+        font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.25);
+        pointer-events:none;transition:opacity 0.3s;opacity:1;
+        max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      `;
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /** 渲染导航路线 */
+    function renderNavRoute() {
+      if (state.navSelectedIdx < 0 || !state.navRoutes[state.navSelectedIdx]) return;
+      const route = state.navRoutes[state.navSelectedIdx];
+      const s = state.view.scale;
+
+      // — 红色虚线：起点 → 最近道路节点 —
+      if (route.originAccess && route.originAccess.node && state.navOrigin) {
+        ctx.save();
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2 / s;
+        ctx.setLineDash([8 / s, 6 / s]);
+        ctx.beginPath();
+        ctx.moveTo(state.navOrigin.x, state.navOrigin.z);
+        ctx.lineTo(route.originAccess.node.x, route.originAccess.node.z);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // — 红色虚线：目的道路节点 → 终点 —
+      if (route.destAccess && route.destAccess.node && state.navDest) {
+        ctx.save();
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2 / s;
+        ctx.setLineDash([8 / s, 6 / s]);
+        ctx.beginPath();
+        ctx.moveTo(route.destAccess.node.x, route.destAccess.node.z);
+        ctx.lineTo(state.navDest.x, state.navDest.z);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // — 绿色路线（占道路 70% 宽度） —
+      if (route.edges && route.edges.length > 0) {
+        const baseRoadW = roadLineWidth("REGULAR_ROAD", 2);
+        const routeW = baseRoadW * 0.7;
+        ctx.save();
+        // 外发光
+        ctx.strokeStyle = "rgba(34,197,94,0.35)";
+        ctx.lineWidth = routeW * 1.75 / s;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (const e of route.edges) {
+          if (!e.path || e.path.length < 2) continue;
+          ctx.moveTo(e.path[0].x, e.path[0].z);
+          for (let i = 1; i < e.path.length; i++) ctx.lineTo(e.path[i].x, e.path[i].z);
+        }
+        ctx.stroke();
+
+        // 主绿色线
+        ctx.strokeStyle = "rgba(34,197,94,0.85)";
+        ctx.lineWidth = routeW / s;
+        ctx.beginPath();
+        for (const e of route.edges) {
+          if (!e.path || e.path.length < 2) continue;
+          ctx.moveTo(e.path[0].x, e.path[0].z);
+          for (let i = 1; i < e.path.length; i++) ctx.lineTo(e.path[i].x, e.path[i].z);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // — 起点/终点标记 —
+      if (state.navOrigin) {
+        ctx.save();
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(state.navOrigin.x, state.navOrigin.z, 3.5 / s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(state.navOrigin.x, state.navOrigin.z, 1.5 / s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (state.navDest) {
+        ctx.save();
+        ctx.fillStyle = "#3b82f6";
+        ctx.beginPath();
+        ctx.arc(state.navDest.x, state.navDest.z, 3.5 / s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(state.navDest.x, state.navDest.z, 1.5 / s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function lineDistance(point, start, end) {
+      const dx = end.x - start.x, dz = end.z - start.z;
+      const lengthSquared = dx * dx + dz * dz;
+      if (!lengthSquared) return distance2D(point, start);
+      let t = ((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSquared;
+      t = Math.max(0, Math.min(1, t));
+      return distance2D(point, { x: start.x + dx * t, z: start.z + dz * t });
+    }
+
+    function segmentPath(segment) {
+      return Array.isArray(segment?.path) && segment.path.length >= 2
+        ? segment.path : [segment.start, segment.end];
+    }
+
+    function traceSegmentPath(segment, offsetX = 0, offsetZ = 0) {
+      const path = segmentPath(segment);
+      ctx.beginPath();
+      path.forEach((point, index) => {
+        const x = point.x + offsetX, z = point.z + offsetZ;
+        if (index === 0) ctx.moveTo(x, z);
+        else ctx.lineTo(x, z);
+      });
+    }
+
+    function distanceToSegmentPath(point, segment) {
+      const path = segmentPath(segment);
+      let best = Infinity;
+      for (let i = 1; i < path.length; i++) {
+        best = Math.min(best, lineDistance(point, path[i - 1], path[i]));
+      }
+      return best;
+    }
+
+    function pickFeature(screenX, screenY) {
+      const world = toWorld(screenX, screenY);
+      coordText.textContent = `坐标: ${Math.round(world.x)}, ${Math.round(world.z)}`;
+      const pointHit = 11 / state.view.scale;
+      for (const l of state.dataset.locations) { if (distance2D(world, l.coord) < pointHit) return { kind:"poi", data:l }; }
+      for (const s of state.dataset.busStops) { if (distance2D(world, s.coord) < pointHit) return { kind:"bus-stop", data:s }; }
+      for (const road of state.dataset.roads) {
+        for (const seg of road.segments) {
+          const hitRadius = Math.max(6 / state.view.scale,
+            roadLineWidth(seg.level, seg.laneCount, seg.roadWidth) / 2);
+          if (distanceToSegmentPath(world, seg) < hitRadius) return { kind:"road", data:{ road, segment:seg } };
+        }
+      }
+      return null;
+    }
+
+    function showPopup(feature, screenX, screenY) {
+      state.selectedFeature = feature;
+      const { kind, data } = feature;
+      if (kind === "poi") {
+        popupTitle.textContent = data.nameZh;
+        popupBody.innerHTML = `类型: ${escapeHtml(data.type)}<br>坐标: [${Number(data.coord.x)}, 64, ${Number(data.coord.z)}]<br>文件: ${escapeHtml(data.path)}`;
+        document.getElementById("setOriginBtn").dataset.id = data.id;
+        document.getElementById("setDestBtn").dataset.id = data.id;
+      } else if (kind === "bus-stop") {
+        popupTitle.textContent = data.nameZh;
+        popupBody.innerHTML = `巴士站 ID: ${escapeHtml(data.id)}<br>所属道路: ${escapeHtml(data.roadId)}<br>坐标: [${Number(data.coord.x)}, 64, ${Number(data.coord.z)}]`;
+        document.getElementById("setOriginBtn").dataset.id = data.id;
+        document.getElementById("setDestBtn").dataset.id = data.id;
+      } else {
+        const roadLayer = data.segment.elevationLayer || data.road.elevationLayer || "GROUND";
+        popupTitle.textContent = (roadLayer === "UNDERGROUND" ? "↓ " : roadLayer === "ELEVATED" ? "↑ " : "")
+          + data.road.nameZh;
+        const seg = data.segment;
+        const turnNames = { "LEFT":"左转","RIGHT":"右转","STRAIGHT":"直行","UTURN":"掉头" };
+        const driveNames = { "RIGHT":"右行","LEFT":"左行","BOTH":"双向" };
+        let html = `路段: ${escapeHtml(seg.id)}<br>等级: ${escapeHtml(LEVEL_NAMES[seg.level] || seg.level)}<br>`;
+        html += `通行: ${escapeHtml(driveNames[seg.drivingDirection] || "未知")}<br>`;
+        html += `限速: ${Number(seg.speedLimit)} km/h · ${Number(seg.laneCount)} 车道<br>`;
+        html += `拥堵: ${escapeHtml(seg.traffic)}`;
+        popupBody.innerHTML = html;
+        document.getElementById("setOriginBtn").dataset.id = data.road.id;
+        document.getElementById("setDestBtn").dataset.id = data.road.id;
+      }
+      popup.style.left = `${Math.min(screenX + 18, state.mapWidth - 280)}px`;
+      popup.style.top = `${Math.max(18, screenY - 18)}px`;
+      popup.style.display = "block";
+    }
+
+    function hidePopup() { popup.style.display = "none"; state.selectedFeature = null; }
+
+    function applySelectedFeatureAsEndpoint(isOrigin) {
+      const feature = state.selectedFeature;
+      if (!feature) return;
+      const id = feature.kind === "road" ? feature.data.road.id : feature.data.id;
+      const item = state.searchItems.find(entry => entry.id === id);
+      if (!item) return;
+      const input = isOrigin ? locInput : searchInput;
+      input.value = item.label;
+      input.dataset.selectedId = item.id;
+      if (isOrigin) state.navOrigin = { ...item.coord, label: item.label };
+      else state.navDest = { ...item.coord, label: item.label };
+      hidePopup();
+      draw();
+    }
+
+    function renderRoute(route) {
+      state.currentRoute = route;
+      draw();
+    }
+
+    function planRoute() {
+      renderRoute(null);
+    }
+
+    // ===== Canvas 渲染 =====
+    function drawPolygon(points, fillStyle, strokeStyle, lineWidth, dashed = false) {
+      if (!points.length) return;
+      ctx.beginPath();
+      points.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z); });
+      ctx.closePath();
+      ctx.fillStyle = fillStyle; ctx.fill();
+      ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth / state.view.scale;
+      if (dashed) ctx.setLineDash([8 / state.view.scale, 5 / state.view.scale]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawAdminLabel(region, bgColor) {
+      if (!region || !region.border || !region.border.length) return;
+      let minZ = Infinity;
+      for (const p of region.border) if (p.z < minZ) minZ = p.z;
+      const topPts = region.border.filter(p => Math.abs(p.z - minZ) < 2);
+      if (!topPts.length) return;
+      let minX = Infinity, maxX = -Infinity;
+      for (const p of topPts) { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; }
+      const labelX = (minX + maxX) / 2, labelZ = minZ;
+      const name = region.nameZh || region.zh || region.name || "未知区域";
+      const s = state.view.scale;
+      ctx.save();
+      const fontSize = Math.max(3, 4 / s);
+      ctx.font = `${fontSize}px "PingFang SC","Microsoft YaHei",sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      const tw = ctx.measureText(name).width;
+      const px = 8 / s, py = 3 / s, th = fontSize + 2 / s;
+      const ly = labelZ - 4 / s;
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(labelX - tw / 2 - px, ly - th - py, tw + px * 2, th + py * 2);
+      ctx.fillStyle = "rgba(20,32,51,0.82)";
+      ctx.fillText(name, labelX, ly - py);
+      ctx.restore();
+    }
+
+    /** 重绘当前模组工作区；不再读取或合并 Demo 数据。 */
+    async function reloadData() {
+      if (state.dataset) draw();
+    }
+
+    function mtrStationMap() {
+      return new Map((state.mtrData?.stations || [])
+        .filter(station => Number.isFinite(station.position?.x) && Number.isFinite(station.position?.z))
+        .map(station => [String(station.id), station]));
+    }
+
+    function mtrPlatformMap() {
+      return new Map((state.mtrData?.platforms || [])
+        .filter(platform => Number.isFinite(platform.position?.x) && Number.isFinite(platform.position?.z))
+        .map(platform => [String(platform.id), platform]));
+    }
+
+    function mtrBounds(includeActiveRoutes = false) {
+      const activeRouteKeys = new Set(state.mtrNavigation?.routeKeys || []);
+      const visibleStationIds = new Set();
+      mtrLogicalRoutes().forEach(route => {
+        if (route.routeType === "HIGH_SPEED" || (includeActiveRoutes && activeRouteKeys.has(route.key))) {
+          route.paths.flat().forEach(station => visibleStationIds.add(String(station.id)));
+        }
+      });
+      const stations = [...mtrStationMap().values()].filter(station => visibleStationIds.has(String(station.id)));
+      if (!stations.length) return null;
+      return {
+        minX: Math.min(...stations.map(station => station.position.x)),
+        maxX: Math.max(...stations.map(station => station.position.x)),
+        minZ: Math.min(...stations.map(station => station.position.z)),
+        maxZ: Math.max(...stations.map(station => station.position.z))
+      };
+    }
+
+    function mtrColor(value) {
+      return /^#[0-9a-f]{6}$/i.test(String(value || "")) ? value : "#0ea5a0";
+    }
+
+    function mtrRouteServiceCode(value) {
+      const suffixes = String(value || "").split("||").slice(1);
+      for (const suffix of suffixes) {
+        const code = suffix.trim().split(/(?:->|[>»→_]|往|[-－])/u)[0].trim();
+        if (/^(?=.*\d)[a-z\d]{1,8}$/iu.test(code)) return code.toUpperCase();
+      }
+      return "";
+    }
+
+    function mtrRouteName(value) {
+      const baseName = String(value || "未命名线路").split(/\|\||\||\/方向/u)[0]
+        .replace(/\s*[（(]\s*(?:往|开往|方向)\s*[^）)]*[）)]\s*$/u, "")
+        .replace(/\s*[（(]\s*(?:大站快车|快车|快速|各站停靠|普通车|express|rapid|local)\s*[）)]\s*$/iu, "")
+        .replace(/\s+(?:大站快车|快车|快速|各站停靠|普通车|express|rapid|local)\s*$/iu, "")
+        .replace(/\s*(?:→|->|⇒)\s*.+$/u, "")
+        .replace(/\s+(?:往|开往)\s*.+$/u, "")
+        .replace(/\s+(?:上行|下行|内环|外环)\s*$/u, "")
+        .trim() || "未命名线路";
+      const serviceCode = mtrRouteServiceCode(value);
+      return serviceCode ? `${baseName} ${serviceCode}` : baseName;
+    }
+
+    function mtrRouteCategoryScores(routeName, routeType) {
+      const name = String(routeName || "");
+      let bus = 50, metro = 50;
+      if (/公交|巴士|\bbus\b/iu.test(name)) bus += 60;
+      if (/(?:^|\s)(?:专?\d+[a-z]*|[一二三四五六七八九十百]+)路(?:\s|$)/iu.test(name)) bus += 35;
+      if (/地铁|轻轨|轨道交通|\b(?:metro|subway|lrt)\b/iu.test(name)) metro += 60;
+      if (routeType === "NORMAL") metro += 25;
+      if (routeType === "LIGHT_RAIL") metro += 15;
+      return { bus, metro };
+    }
+
+    function mtrRouteCategory(routeName, routeType) {
+      if (routeType === "HIGH_SPEED") return "highSpeed";
+      const scores = mtrRouteCategoryScores(routeName, routeType);
+      return scores.bus > scores.metro ? "bus" : "metro";
+    }
+
+    function mtrPreferenceMultiplier(category, preference) {
+      if (preference === "default") return 1;
+      return category === preference ? 0.18 : 1.4;
+    }
+
+    function mtrPreferenceBoardingPenalty(category, preference) {
+      return preference !== "default" && category !== preference ? 480 : 0;
+    }
+
+    function mtrRouteGradeMultiplier(category) {
+      return category === "bus" ? 1.3 : category === "highSpeed" ? 0.75 : 1;
+    }
+
+    function mtrEstimatedTravelCost(fromStation, toStation, category, routeType, preference) {
+      const dx = Number(toStation?.position?.x) - Number(fromStation?.position?.x);
+      const dz = Number(toStation?.position?.z) - Number(fromStation?.position?.z);
+      const distance = Number.isFinite(dx) && Number.isFinite(dz) ? Math.hypot(dx, dz) : 0;
+      const blocksPerSecond = category === "highSpeed" ? 20 : category === "metro" ? 12
+        : category === "bus" ? 7 : (routeType === "LIGHT_RAIL" ? 9 : 10);
+      const stopTime = category === "highSpeed" ? 2 : category === "metro" ? 3 : 4;
+      return (distance / blocksPerSecond + stopTime) * mtrRouteGradeMultiplier(category)
+        * mtrPreferenceMultiplier(category, preference);
+    }
+
+    function mtrDetectedWaitSeconds(platformId, routeId, notBeforeMillis = Date.now(), platformById = mtrPlatformMap()) {
+      const platform = platformById.get(String(platformId || ""));
+      const matching = (platform?.upcomingArrivals || [])
+        .filter(arrival => String(arrival.routeId) === String(routeId)
+          && Number(arrival.arrivalMillis) >= notBeforeMillis)
+        .sort((a, b) => Number(a.arrivalMillis) - Number(b.arrivalMillis));
+      if (matching.length) return Math.max(0, (Number(matching[0].arrivalMillis) - notBeforeMillis) / 1000);
+
+      const observedWaits = [...platformById.values()].flatMap(item => item.upcomingArrivals || [])
+        .map(arrival => (Number(arrival.arrivalMillis) - notBeforeMillis) / 1000)
+        .filter(seconds => Number.isFinite(seconds) && seconds >= 0)
+        .sort((a, b) => a - b);
+      return observedWaits.length ? observedWaits[Math.floor(observedWaits.length / 2)] : 0;
+    }
+
+    function mtrEstimatedTransferWalkSeconds(fromPlatform, toPlatform) {
+      let walkingSeconds = 25;
+      if (fromPlatform?.position && toPlatform?.position) {
+        const dx = Number(toPlatform.position.x) - Number(fromPlatform.position.x);
+        const dz = Number(toPlatform.position.z) - Number(fromPlatform.position.z);
+        const dy = Math.abs(Number(toPlatform.position.y) - Number(fromPlatform.position.y));
+        if (Number.isFinite(dx) && Number.isFinite(dz) && Number.isFinite(dy)) {
+          walkingSeconds = 8 + Math.hypot(dx, dz) / 4 + dy * 1.75;
+        }
+      }
+      return walkingSeconds;
+    }
+
+    function mtrEstimatedTransferCost(fromPlatform, toPlatform, detectedWaitSeconds) {
+      return mtrEstimatedTransferWalkSeconds(fromPlatform, toPlatform)
+        + Math.max(0, Number(detectedWaitSeconds) || 0);
+    }
+
+    function mtrRouteKey(route) {
+      return `${mtrRouteName(route.name).toLowerCase()}|${String(route.routeType || "HIGH_SPEED")}`;
+    }
+
+    function mtrPathIds(path) {
+      return path.map(station => String(station.id));
+    }
+
+    function mtrIsOrderedSubset(candidate, full) {
+      let index = 0;
+      for (const stationId of full) if (stationId === candidate[index]) index++;
+      return index === candidate.length;
+    }
+
+    function mtrPathFits(candidate, full) {
+      const candidateIds = mtrPathIds(candidate);
+      const fullIds = mtrPathIds(full);
+      return mtrIsOrderedSubset(candidateIds, fullIds)
+        || mtrIsOrderedSubset(candidateIds, [...fullIds].reverse());
+    }
+
+    function mtrUniqueStopCount(path) {
+      return new Set(mtrPathIds(path)).size;
+    }
+
+    function mtrStopOverlap(pathA, pathB) {
+      const a = new Set(mtrPathIds(pathA)), b = new Set(mtrPathIds(pathB));
+      if (!a.size || !b.size) return 0;
+      let shared = 0;
+      a.forEach(stationId => { if (b.has(stationId)) shared++; });
+      return shared / Math.min(a.size, b.size);
+    }
+
+    function mtrHasExpressName(name) {
+      return /大站|快车|快速|直达|express|rapid/i.test(String(name || ""));
+    }
+
+    function mtrHasLocalName(name) {
+      return /各站(?:停靠)?|逐站(?:停靠)?|普通(?:车|列车)|local|all[ -]?stops?/i.test(String(name || ""));
+    }
+
+    function mtrClassifyServices(paths) {
+      return paths.map((path, pathIndex) => {
+        const pathStops = mtrUniqueStopCount(path);
+        const peers = paths.filter((peer, peerIndex) => peerIndex !== pathIndex && mtrStopOverlap(path, peer) >= 0.8);
+        const speedPeers = peers.filter(peer => mtrHasExpressName(path.mtrOriginalName)
+          || mtrHasLocalName(path.mtrOriginalName) || mtrHasExpressName(peer.mtrOriginalName)
+          || mtrHasLocalName(peer.mtrOriginalName) || mtrUniqueStopCount(peer) !== pathStops);
+        if (!speedPeers.length) return null;
+
+        let expressScore = 50, localScore = 50;
+        if (mtrHasExpressName(path.mtrOriginalName)) expressScore += 40;
+        if (mtrHasLocalName(path.mtrOriginalName)) localScore += 40;
+        const maxStops = Math.max(pathStops, ...speedPeers.map(mtrUniqueStopCount));
+        const minStops = Math.min(pathStops, ...speedPeers.map(mtrUniqueStopCount));
+        if (maxStops > minStops) {
+          if (pathStops === maxStops) localScore += 25;
+          if (pathStops < maxStops) expressScore += 20 + Math.round((1 - pathStops / maxStops) * 20);
+        }
+        speedPeers.forEach(peer => {
+          if (pathStops < mtrUniqueStopCount(peer) && mtrPathFits(path, peer)) expressScore += 25;
+          if (pathStops > mtrUniqueStopCount(peer) && mtrPathFits(peer, path)) localScore += 25;
+          if (!mtrHasExpressName(path.mtrOriginalName) && mtrHasExpressName(peer.mtrOriginalName)) localScore += 10;
+        });
+        if (expressScore === localScore) return null;
+        return { type: expressScore > localScore ? "express" : "local", expressScore, localScore };
+      });
+    }
+
+    function mtrDisplayPaths(paths) {
+      const unique = new Map();
+      paths.forEach(path => {
+        const forward = mtrPathIds(path).join(">");
+        const reverse = [...mtrPathIds(path)].reverse().join(">");
+        unique.set(forward < reverse ? forward : reverse, path);
+      });
+      return [...unique.values()].sort((a, b) => b.length - a.length).slice(0, 1);
+    }
+
+    function mtrSegmentKey(routeKey, stationA, stationB) {
+      const pair = [String(stationA), String(stationB)].sort();
+      return `${routeKey}|${pair[0]}>${pair[1]}`;
+    }
+
+    function mtrSchematicPath(stationA, stationB) {
+      const a = stationA.position, b = stationB.position;
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const absX = Math.abs(dx), absZ = Math.abs(dz);
+      if (absX < 0.001 || absZ < 0.001 || Math.abs(absX - absZ) < 0.001) return [a, b];
+      const canonicalForward = String(stationA.id).localeCompare(String(stationB.id)) <= 0;
+      let bend;
+      if (absX > absZ) {
+        const diagonalX = Math.sign(dx) * absZ;
+        bend = canonicalForward
+          ? { x: a.x + diagonalX, z: b.z }
+          : { x: b.x - diagonalX, z: a.z };
+      } else {
+        const diagonalZ = Math.sign(dz) * absX;
+        bend = canonicalForward
+          ? { x: b.x, z: a.z + diagonalZ }
+          : { x: a.x, z: b.z - diagonalZ };
+      }
+      return [a, bend, b];
+    }
+
+    function traceMtrSchematicSegment(a, b) {
+      const points = mtrSchematicPath(a, b);
+      ctx.moveTo(points[0].x, points[0].z);
+      for (let index = 1; index < points.length; index++) ctx.lineTo(points[index].x, points[index].z);
+    }
+
+    function mtrLogicalRoutes() {
+      const stationById = mtrStationMap();
+      const grouped = new Map();
+      (state.mtrData?.routes || []).forEach(route => {
+        const key = mtrRouteKey(route);
+        const logical = grouped.get(key) || {
+          key, name: mtrRouteName(route.name), color: mtrColor(route.color),
+          routeType: String(route.routeType || "HIGH_SPEED"), paths: [], evidenceNames: []
+        };
+        logical.evidenceNames.push(String(route.name || ""));
+        const pathEntries = (route.stops || []).map(stop => ({
+          station: stationById.get(String(stop.stationId)),
+          platformId: String(stop.platformId || "")
+        })).filter(entry => entry.station)
+          .filter((entry, index, list) => index === 0 || entry.station.id !== list[index - 1].station.id);
+        const path = pathEntries.map(entry => entry.station);
+        if (path.length) {
+          path.mtrOriginalName = String(route.name || "");
+          path.mtrRouteId = String(route.id || "");
+          path.mtrCircularState = String(route.circularState || "NONE");
+          path.mtrPlatformIds = pathEntries.map(entry => entry.platformId);
+          logical.paths.push(path);
+        }
+        grouped.set(key, logical);
+      });
+      return [...grouped.values()].map(logical => {
+        logical.displayPaths = mtrDisplayPaths(logical.paths);
+        const classifications = mtrClassifyServices(logical.paths);
+        logical.paths.forEach((path, index) => {
+          path.mtrServiceType = classifications[index]?.type || null;
+          path.mtrExpress = path.mtrServiceType === "express";
+        });
+        return logical;
+      });
+    }
+
+    function drawMtrText(text, x, z, color, fontSize, baseline = "bottom") {
+      if (!text) return;
+      ctx.save();
+      ctx.font = `700 ${fontSize / state.view.scale}px "PingFang SC","Microsoft YaHei",sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = baseline;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(255,255,255,.96)";
+      ctx.lineWidth = 4 / state.view.scale;
+      ctx.strokeText(text, x, z);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, z);
+      ctx.restore();
+    }
+
+    function drawMtrInterchange(station, muted) {
+      const s = state.view.scale;
+      const color = muted ? "#aeb7c2" : "#243447";
+      const radius = 7.5 / s;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(station.position.x, station.position.z, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2 / s;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.35 / s;
+      ctx.lineCap = "round";
+      [[-0.2, 0.72], [0.8, 1.72]].forEach(([startTurn, endTurn]) => {
+        const start = startTurn * Math.PI;
+        const end = endTurn * Math.PI;
+        ctx.beginPath();
+        ctx.arc(station.position.x, station.position.z, 3.4 / s, start, end);
+        ctx.stroke();
+        const x = station.position.x + Math.cos(end) * 3.4 / s;
+        const z = station.position.z + Math.sin(end) * 3.4 / s;
+        ctx.beginPath();
+        ctx.moveTo(x, z);
+        ctx.lineTo(x + Math.cos(end - 2.35) * 2.1 / s, z + Math.sin(end - 2.35) * 2.1 / s);
+        ctx.lineTo(x + Math.cos(end + 2.35) * 2.1 / s, z + Math.sin(end + 2.35) * 2.1 / s);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function mtrVisibleRoutes(routes, activeRouteKeys, navigating) {
+      return routes.filter(route => route.routeType === "HIGH_SPEED"
+        || (navigating && activeRouteKeys.has(route.key)))
+        .sort((a, b) => Number(activeRouteKeys.has(a.key)) - Number(activeRouteKeys.has(b.key)));
+    }
+
+    function mtrRouteRenderPaths(route, navigation) {
+      const paths = [...route.displayPaths];
+      const activeIndexes = navigation?.activePathIndexes?.[route.key] || [];
+      activeIndexes.forEach(pathIndex => {
+        const activePath = route.paths[pathIndex];
+        if (activePath && !paths.some(displayPath => mtrPathFits(activePath, displayPath))) paths.push(activePath);
+      });
+      return paths;
+    }
+
+    function drawMtrNetwork() {
+      const s = state.view.scale;
+      const stationById = mtrStationMap();
+      const routes = mtrLogicalRoutes();
+      const colorsByStation = new Map();
+      const activeRouteKeys = new Set(state.mtrNavigation?.routeKeys || []);
+      const activeSegmentKeys = new Set(state.mtrNavigation?.segmentKeys || []);
+      const activeStationIds = new Set(state.mtrNavigation?.stationIds || []);
+      const navigating = activeRouteKeys.size > 0;
+      const visibleRoutes = mtrVisibleRoutes(routes, activeRouteKeys, navigating);
+      const renderPathsByRoute = new Map();
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      visibleRoutes.forEach(route => {
+        const renderPaths = mtrRouteRenderPaths(route, state.mtrNavigation);
+        renderPathsByRoute.set(route.key, renderPaths);
+        renderPaths.flat().forEach(station => {
+          const colors = colorsByStation.get(String(station.id)) || [];
+          if (!colors.includes(route.color)) colors.push(route.color);
+          colorsByStation.set(String(station.id), colors);
+        });
+        const segments = [];
+        renderPaths.forEach(stations => {
+          for (let index = 1; index < stations.length; index++) {
+            segments.push([stations[index - 1], stations[index]]);
+          }
+        });
+        segments.sort(([a1, b1], [a2, b2]) =>
+          Number(activeSegmentKeys.has(mtrSegmentKey(route.key, a1.id, b1.id)))
+          - Number(activeSegmentKeys.has(mtrSegmentKey(route.key, a2.id, b2.id))));
+        segments.forEach(([a, b]) => {
+          ctx.beginPath(); traceMtrSchematicSegment(a, b);
+          ctx.strokeStyle = "rgba(255,255,255,.98)"; ctx.lineWidth = 8 / s; ctx.stroke();
+        });
+        segments.forEach(([a, b]) => {
+          const active = activeSegmentKeys.has(mtrSegmentKey(route.key, a.id, b.id));
+          const color = navigating && !active ? "#bac2cc" : route.color;
+          ctx.beginPath(); traceMtrSchematicSegment(a, b);
+          ctx.strokeStyle = color; ctx.lineWidth = 4.5 / s; ctx.stroke();
+        });
+
+        let labelA = null, labelB = null, longest = -1;
+        renderPaths.forEach(stations => {
+          for (let index = 1; index < stations.length; index++) {
+            const a = stations[index - 1], b = stations[index];
+            const length = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z);
+            if (length > longest) { longest = length; labelA = a; labelB = b; }
+          }
+        });
+        if (labelA && labelB) {
+          const dx = labelB.position.x - labelA.position.x;
+          const dz = labelB.position.z - labelA.position.z;
+          const length = Math.max(1, Math.hypot(dx, dz));
+          const labelX = (labelA.position.x + labelB.position.x) / 2 + dz / length * 13 / s;
+          const labelZ = (labelA.position.z + labelB.position.z) / 2 - dx / length * 13 / s;
+          const labelColor = navigating && !activeRouteKeys.has(route.key) ? "#9aa4b2" : route.color;
+          drawMtrText(route.name, labelX, labelZ, labelColor, 12);
+        }
+      });
+
+      stationById.forEach(station => {
+        const stationId = String(station.id);
+        const routeColors = colorsByStation.get(stationId) || [mtrColor(station.color)];
+        const routeKeys = visibleRoutes.filter(route => (renderPathsByRoute.get(route.key) || [])
+          .some(path => path.some(item => String(item.id) === stationId)))
+          .map(route => route.key);
+        if (!routeKeys.length) return;
+        const routeCount = new Set(routeKeys).size;
+        const muted = navigating && !activeStationIds.has(stationId);
+        const colors = muted ? ["#bac2cc"] : routeColors;
+        if (routeCount > 1) {
+          drawMtrInterchange(station, muted);
+        } else {
+          ctx.beginPath();
+          ctx.arc(station.position.x, station.position.z, 7.5 / s, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff";
+          ctx.fill();
+          ctx.strokeStyle = colors[0];
+          ctx.lineWidth = 2.8 / s;
+          ctx.stroke();
+        }
+        drawMtrText(station.name, station.position.x, station.position.z - 11 / s, muted ? "#9aa4b2" : "#25344a", 11);
+      });
+    }
+
+    function nearestMtrStationToPlayer() {
+      const player = state.mtrData?.playerLocation?.position || state.playerPosition;
+      if (!Number.isFinite(player?.x) || !Number.isFinite(player?.z)) return null;
+      let nearest = null, nearestDistance = Infinity;
+      mtrStationMap().forEach(station => {
+        const distance = (station.position.x - player.x) ** 2 + (station.position.z - player.z) ** 2;
+        if (distance < nearestDistance) { nearest = station; nearestDistance = distance; }
+      });
+      return nearest;
+    }
+
+    function renderMtrStationSearch(input, panel) {
+      const query = input.value.trim().toLowerCase();
+      delete input.dataset.stationId;
+      delete input.dataset.endpointLabel;
+      const nearest = nearestMtrStationToPlayer();
+      const showPlayerLocation = !query || query.includes("我的位置") || "我的位置".includes(query);
+      const stations = query ? [...mtrStationMap().values()]
+        .filter(station => String(station.name || "").toLowerCase().includes(query))
+        .filter(station => !showPlayerLocation || !nearest || String(station.id) !== String(nearest.id))
+        .slice(0, 10)
+        : [];
+      const playerItem = showPlayerLocation
+        ? (nearest
+          ? `<div class="search-item" data-player-nearest="true"><span>📍 我的位置</span><span class="meta">最近：${escapeHtml(nearest.name)}</span></div>`
+          : `<div class="search-item"><span>📍 我的位置</span><span class="meta">暂未获取玩家坐标</span></div>`)
+        : "";
+      const stationItems = stations.map(station =>
+        `<div class="search-item" data-station-id="${escapeHtml(station.id)}"><span>${_highlight(station.name, input.value)}</span><span class="meta">铁路车站</span></div>`
+      ).join("");
+      panel.innerHTML = playerItem + stationItems
+        || `<div class="search-item"><span>没有匹配的车站</span></div>`;
+      panel.style.display = "block";
+      panel.querySelector("[data-player-nearest]")?.addEventListener("click", () => {
+        const station = nearestMtrStationToPlayer();
+        if (!station) return;
+        input.value = `我的位置 · 最近：${station.name}`;
+        input.dataset.stationId = String(station.id);
+        input.dataset.endpointLabel = "player";
+        panel.style.display = "none";
+        updateMtrPreferenceVisibility();
+      });
+      panel.querySelectorAll("[data-station-id]").forEach(item => item.addEventListener("click", () => {
+        const station = mtrStationMap().get(String(item.dataset.stationId));
+        if (!station) return;
+        input.value = station.name;
+        input.dataset.stationId = String(station.id);
+        delete input.dataset.endpointLabel;
+        panel.style.display = "none";
+        updateMtrPreferenceVisibility();
+      }));
+    }
+
+    function selectedMtrStation(input) {
+      const stationById = mtrStationMap();
+      const selected = stationById.get(String(input.dataset.stationId || ""));
+      if (selected) return selected;
+      return [...stationById.values()].find(station => station.name === input.value.trim()) || null;
+    }
+
+    function updateMtrPreferenceVisibility() {
+      const ready = selectedMtrStation(mtrOriginInput) && selectedMtrStation(mtrDestInput);
+      mtrPreference.classList.toggle("visible", Boolean(ready));
+    }
+
+    function dismissMtrEndpointSearch() {
+      mtrOriginPanel.style.display = "none";
+      mtrDestPanel.style.display = "none";
+      if (document.activeElement === mtrOriginInput || document.activeElement === mtrDestInput) {
+        document.activeElement.blur();
+      }
+    }
+
+    function renderMtrItinerary(legs, stationById) {
+      mtrItinerary.innerHTML = `<div class="mtr-itinerary-title">换乘指引 · ${legs.length} 段行程</div>`
+        + legs.map((leg, index) => {
+          const fromName = stationById.get(leg.from)?.name || "未知车站";
+          const targetName = stationById.get(leg.to)?.name || "未知车站";
+          const action = index === legs.length - 1 ? "下车" : "换乘";
+          const service = leg.serviceType === "express" ? " · 大站快车"
+            : (leg.serviceType === "local" ? " · 各站停靠" : "");
+          const platform = mtrPlatformMap().get(String(leg.boardingPlatformId || ""));
+          const platformName = String(platform?.name || "").trim();
+          const platformLabel = platformName
+            ? (/站台|platform/iu.test(platformName) ? platformName : `${platformName} 号站台`)
+            : (leg.boardingPlatformId ? `站台 ID ${leg.boardingPlatformId}` : "候车站台信息暂缺");
+          const stopIds = leg.stationIds || [leg.from, leg.to];
+          const stops = stopIds.map((stationId, stopIndex) => {
+            const name = stationById.get(stationId)?.name || "未知车站";
+            const endpoint = stopIndex === 0 || stopIndex === stopIds.length - 1;
+            const note = stopIndex === 0 ? " · 上车" : (stopIndex === stopIds.length - 1 ? ` · ${action}` : "");
+            return `<div class="mtr-stop${endpoint ? " endpoint" : ""}">${escapeHtml(name + note)}</div>`;
+          }).join("");
+          return `<section class="mtr-leg" style="--line-color:${escapeHtml(leg.color)}">`
+            + `<div class="mtr-leg-line">乘坐 ${escapeHtml(leg.routeName)}${service}</div>`
+            + `<div class="mtr-leg-from">从 ${escapeHtml(fromName)} 上车</div>`
+            + `<div class="mtr-leg-platform">请前往 ${escapeHtml(platformLabel)} 候车</div>`
+            + `<div class="mtr-leg-target">前方到 <b>${escapeHtml(targetName)}</b> ${action}</div>`
+            + `<button class="mtr-leg-toggle" type="button" aria-expanded="false"><span class="arrow">›</span>途经 ${stopIds.length} 站</button>`
+            + `<div class="mtr-leg-stops" hidden>${stops}</div>`
+            + `</section>`;
+        }).join("");
+      mtrItinerary.querySelectorAll(".mtr-leg-toggle").forEach(button => button.addEventListener("click", () => {
+        const stops = button.nextElementSibling;
+        const expanded = button.getAttribute("aria-expanded") === "true";
+        button.setAttribute("aria-expanded", String(!expanded));
+        stops.hidden = expanded;
+      }));
+      mtrItinerary.classList.add("visible");
+    }
+
+    function resetMtrNavigation() {
+      state.mtrNavigation = null;
+      [mtrOriginInput, mtrDestInput].forEach(input => {
+        input.value = "";
+        delete input.dataset.stationId;
+        delete input.dataset.endpointLabel;
+      });
+      mtrOriginPanel.style.display = "none";
+      mtrDestPanel.style.display = "none";
+      mtrPreference.classList.remove("visible");
+      mtrRoutePanel.classList.remove("visible", "selected");
+      mtrRoutePanel.innerHTML = "";
+      mtrItinerary.classList.remove("visible");
+      mtrItinerary.innerHTML = "";
+      const bounds = mtrBounds();
+      if (bounds) setViewport(bounds, 100);
+      else draw();
+    }
+
+    function mtrPathNavigationEdges(route, path, pathIndex, routeCategory) {
+      const serviceKey = `${route.key}|service:${pathIndex}`;
+      const edges = [];
+      const addEdge = (fromStopIndex, toStopIndex) => edges.push({
+        from: String(path[fromStopIndex].id), to: String(path[toStopIndex].id),
+        routeKey: route.key, routeName: route.name, color: route.color,
+        serviceKey, pathIndex, routeCategory, routeType: route.routeType,
+        routeId: path.mtrRouteId, fromStopIndex, toStopIndex,
+        fromStation: path[fromStopIndex], toStation: path[toStopIndex],
+        serviceType: path.mtrServiceType,
+        fromPlatformId: path.mtrPlatformIds?.[fromStopIndex] || "",
+        toPlatformId: path.mtrPlatformIds?.[toStopIndex] || "",
+        express: Boolean(path.mtrExpress)
+      });
+      for (let index = 1; index < path.length; index++) addEdge(index - 1, index);
+      if (path.length > 1 && path.mtrCircularState !== "NONE"
+        && String(path[0].id) !== String(path[path.length - 1].id)) addEdge(path.length - 1, 0);
+      return edges;
+    }
+
+    function planMtrNavigation({ preserveViewport = false } = {}) {
+      mtrItinerary.classList.remove("visible");
+      mtrItinerary.innerHTML = "";
+      const origin = selectedMtrStation(mtrOriginInput);
+      const destination = selectedMtrStation(mtrDestInput);
+      if (!origin || !destination) { showNavToast("起点和终点必须从车站列表中选择", true); return; }
+      if (String(origin.id) === String(destination.id)) { showNavToast("起点和终点不能相同", true); return; }
+
+      const logicalRoutes = mtrLogicalRoutes();
+      const adjacency = new Map();
+      const platformById = mtrPlatformMap();
+      logicalRoutes.forEach(route => route.paths.forEach((path, pathIndex) => {
+        const routeCategory = mtrRouteCategory(route.evidenceNames.join(" "), route.routeType);
+        mtrPathNavigationEdges(route, path, pathIndex, routeCategory).forEach(edge => {
+          if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
+          adjacency.get(edge.from).push(edge);
+        });
+      }));
+      const start = String(origin.id), goal = String(destination.id);
+      const planStartedAt = Date.now();
+      const startState = `${start}||start`;
+      const queue = [{ stateKey: startState, stationId: start, serviceKey: "", stopIndex: null,
+        arrivalPlatformId: "", cost: 0 }];
+      const distances = new Map([[startState, 0]]), previous = new Map();
+      let goalState = null;
+      while (queue.length) {
+        queue.sort((a, b) => a.cost - b.cost);
+        const current = queue.shift();
+        if (current.cost !== distances.get(current.stateKey)) continue;
+        if (current.stationId === goal) { goalState = current.stateKey; break; }
+        for (const edge of adjacency.get(current.stationId) || []) {
+          const serviceChange = current.serviceKey && current.serviceKey !== edge.serviceKey;
+          if (current.serviceKey === edge.serviceKey && current.stopIndex !== edge.fromStopIndex) continue;
+          const travelCost = mtrEstimatedTravelCost(edge.fromStation, edge.toStation,
+            edge.routeCategory, edge.routeType, state.mtrPreference);
+          const transferWalk = serviceChange ? mtrEstimatedTransferWalkSeconds(
+            platformById.get(current.arrivalPlatformId), platformById.get(edge.fromPlatformId)) : 0;
+          const expectedBoardingAt = planStartedAt + (current.cost + transferWalk) * 1000;
+          const detectedWait = mtrDetectedWaitSeconds(edge.fromPlatformId, edge.routeId,
+            expectedBoardingAt, platformById);
+          const connectionCost = !current.serviceKey ? detectedWait
+            : (serviceChange ? mtrEstimatedTransferCost(platformById.get(current.arrivalPlatformId),
+              platformById.get(edge.fromPlatformId), detectedWait) : 0);
+          const preferencePenalty = (!current.serviceKey || serviceChange)
+            ? mtrPreferenceBoardingPenalty(edge.routeCategory, state.mtrPreference) : 0;
+          const nextCost = current.cost + travelCost + connectionCost + preferencePenalty;
+          const nextState = `${edge.to}|${edge.serviceKey}|${edge.toStopIndex}`;
+          if (nextCost >= (distances.get(nextState) ?? Infinity)) continue;
+          distances.set(nextState, nextCost);
+          previous.set(nextState, { fromState: current.stateKey, fromStation: current.stationId, edge });
+          queue.push({ stateKey: nextState, stationId: edge.to, serviceKey: edge.serviceKey,
+            stopIndex: edge.toStopIndex, arrivalPlatformId: edge.toPlatformId, cost: nextCost });
+        }
+      }
+      if (!goalState) { showNavToast("当前 MTR 数据中没有可达线路", true); return; }
+
+      const edges = [], stationIds = [goal];
+      for (let currentState = goalState; currentState !== startState;) {
+        const step = previous.get(currentState);
+        edges.push(step.edge); stationIds.push(step.fromStation); currentState = step.fromState;
+      }
+      edges.reverse(); stationIds.reverse();
+      const legs = [];
+      edges.forEach((edge, index) => {
+        let leg = legs[legs.length - 1];
+        if (!leg || leg.serviceKey !== edge.serviceKey) {
+          leg = { routeKey: edge.routeKey, routeName: edge.routeName, color: edge.color,
+            serviceKey: edge.serviceKey, pathIndex: edge.pathIndex, serviceType: edge.serviceType,
+            express: edge.express, routeId: edge.routeId,
+            boardingPlatformId: edge.fromPlatformId, alightingPlatformId: edge.toPlatformId,
+            from: stationIds[index], to: stationIds[index + 1],
+            stationIds: [stationIds[index], stationIds[index + 1]] };
+          legs.push(leg);
+        } else {
+          leg.to = stationIds[index + 1];
+          leg.alightingPlatformId = edge.toPlatformId;
+          leg.stationIds.push(stationIds[index + 1]);
+        }
+      });
+      const segmentKeys = new Set();
+      const activePathIndexes = {};
+      legs.forEach(leg => {
+        const route = logicalRoutes.find(item => item.key === leg.routeKey);
+        if (!activePathIndexes[leg.routeKey]) activePathIndexes[leg.routeKey] = [];
+        if (!activePathIndexes[leg.routeKey].includes(leg.pathIndex)) activePathIndexes[leg.routeKey].push(leg.pathIndex);
+        const activePath = route?.paths?.[leg.pathIndex];
+        const fitsDisplayPath = activePath && route.displayPaths.some(path => mtrPathFits(activePath, path));
+        const candidatePaths = fitsDisplayPath ? route.displayPaths : [activePath, ...(route?.displayPaths || [])].filter(Boolean);
+        let expanded = false;
+        for (const path of candidatePaths) {
+          const ids = mtrPathIds(path);
+          const fromIndex = ids.indexOf(leg.from), toIndex = ids.indexOf(leg.to);
+          if (fromIndex < 0 || toIndex < 0) continue;
+          const low = Math.min(fromIndex, toIndex), high = Math.max(fromIndex, toIndex);
+          for (let index = low + 1; index <= high; index++) {
+            segmentKeys.add(mtrSegmentKey(leg.routeKey, ids[index - 1], ids[index]));
+          }
+          expanded = true;
+          break;
+        }
+        if (!expanded) segmentKeys.add(mtrSegmentKey(leg.routeKey, leg.from, leg.to));
+      });
+      const stationById = mtrStationMap();
+      state.mtrNavigation = {
+        originId: start, destinationId: goal, stationIds,
+        routeKeys: [...new Set(legs.map(leg => leg.routeKey))], segmentKeys: [...segmentKeys],
+        activePathIndexes, legs
+      };
+      const description = legs.map(leg => {
+        const service = leg.serviceType === "express" ? "⏩ 大站快车 · "
+          : (leg.serviceType === "local" ? "各站停靠 · " : "");
+        return `${service}${leg.routeName}：${stationById.get(leg.from)?.name} → ${stationById.get(leg.to)?.name}`;
+      }).join("　换乘　");
+      const originLabel = mtrOriginInput.dataset.endpointLabel === "player" ? `我的位置（最近：${origin.name}）` : origin.name;
+      const destinationLabel = mtrDestInput.dataset.endpointLabel === "player" ? `我的位置（最近：${destination.name}）` : destination.name;
+      mtrRoutePanel.innerHTML = `<strong>${escapeHtml(originLabel)} → ${escapeHtml(destinationLabel)}</strong><span>${escapeHtml(description)} · 共经过 ${stationIds.length} 站<br>双击推送并启动游戏内铁路导航</span>`;
+      mtrRoutePanel.classList.add("visible", "selected");
+      renderMtrItinerary(legs, stationById);
+      const routeBounds = mtrBounds(true);
+      if (routeBounds && !preserveViewport) setViewport(routeBounds, 100);
+      else draw();
+    }
+
+    async function pushMtrNavigationPreview() {
+      if (!state.mtrNavigation) return;
+      try {
+        const response = await fetch(getNavApiBase() + "/api/mtr/nav/preview", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.mtrNavigation)
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        showNavToast("铁路导航已推送到游戏，可按 ` 切换铁路行程面板", false);
+      } catch (error) { showNavToast("铁路方案推送失败：" + error.message, true); }
+    }
+
+    async function pollMtrData({ fit = false } = {}) {
+      if (state.mtrPollInFlight) return;
+      state.mtrPollInFlight = true;
+      try {
+        const response = await fetch(getNavApiBase() + "/api/mtr/data", { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        state.mtrData = await response.json();
+        const logicalRoutes = mtrLogicalRoutes();
+        const highSpeedCount = logicalRoutes.filter(route => route.routeType === "HIGH_SPEED").length;
+        const normalCount = logicalRoutes.filter(route => route.routeType === "NORMAL").length;
+        const lightRailCount = logicalRoutes.filter(route => route.routeType === "LIGHT_RAIL").length;
+        const stationCount = state.mtrData.stations?.length || 0;
+        mtrLayerState.textContent = state.mtrData.ready
+          ? `当前识别：高速 ${highSpeedCount} · 普通 ${normalCount} · 轻轨 ${lightRailCount} · ${stationCount} 个可导航车站（普通/轻轨按需显示）`
+          : (state.mtrData.message || "尚未识别到可导航铁路线路");
+        const bounds = mtrBounds();
+        if (state.mapMode === "mtr" && bounds && (fit || !state.mtrViewFitted)) {
+          state.mtrViewFitted = true;
+          setViewport(bounds, 100);
+        } else if (state.mapMode === "mtr") {
+          draw();
+        }
+      } catch (error) {
+        mtrLayerState.textContent = "MTR 数据暂不可用：" + error.message;
+        if (state.mapMode === "mtr") draw();
+      } finally {
+        state.mtrPollInFlight = false;
+      }
+    }
+
+    function toggleMapMode() {
+      state.mapMode = state.mapMode === "roads" ? "mtr" : "roads";
+      const railway = state.mapMode === "mtr";
+      document.body.classList.toggle("mtr-mode", railway);
+      mapModeToggle.classList.toggle("railway", railway);
+      mapModeToggle.setAttribute("aria-pressed", String(railway));
+      mapModeToggleText.textContent = railway ? "返回道路导航" : "切换至 MTR 铁路";
+      hidePopup();
+      mtrOriginPanel.style.display = "none";
+      mtrDestPanel.style.display = "none";
+      if (railway) void pollMtrData({ fit: true });
+      else setViewport(state.dataset?.bounds || { minX:-145, maxX:145, minZ:-105, maxZ:105 }, 80);
+      draw();
+    }
+
+    function draw() {
+      const s = state.view.scale;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      ctx.fillStyle = "#f7f3ec";
+      ctx.fillRect(0, 0, state.mapWidth, state.mapHeight);
+      if (!state.dataset) return;
+
+      ctx.save();
+      ctx.translate(state.mapWidth / 2 + state.view.ox, state.mapHeight / 2 + state.view.oy);
+      ctx.scale(s, s);
+
+      if (state.mapMode === "mtr") {
+        drawMtrNetwork();
+        ctx.restore();
+        drawPlayerMarker();
+        return;
+      }
+
+      // — 区块网格（与编辑器一致：16格步长 + 动态视口裁剪）—
+      if (state.layers.grid) {
+        const tl = toWorld(0, 0);
+        const br = toWorld(state.mapWidth, state.mapHeight);
+        const step = 16;
+        const gMinX = Math.floor(Math.min(tl.x, br.x) / step) * step;
+        const gMaxX = Math.ceil(Math.max(tl.x, br.x) / step) * step;
+        const gMinZ = Math.floor(Math.min(tl.z, br.z) / step) * step;
+        const gMaxZ = Math.ceil(Math.max(tl.z, br.z) / step) * step;
+        ctx.strokeStyle = "rgba(125, 146, 175, 0.14)";
+        ctx.lineWidth = 1 / s;
+        for (let v = gMinX; v <= gMaxX; v += step) {
+          ctx.beginPath(); ctx.moveTo(v, gMinZ); ctx.lineTo(v, gMaxZ); ctx.stroke();
+        }
+        for (let v = gMinZ; v <= gMaxZ; v += step) {
+          ctx.beginPath(); ctx.moveTo(gMinX, v); ctx.lineTo(gMaxX, v); ctx.stroke();
+        }
+        const majorStep = 128;
+        const majorMinX = Math.floor(gMinX / majorStep) * majorStep;
+        const majorMaxX = Math.ceil(gMaxX / majorStep) * majorStep;
+        const majorMinZ = Math.floor(gMinZ / majorStep) * majorStep;
+        const majorMaxZ = Math.ceil(gMaxZ / majorStep) * majorStep;
+        ctx.strokeStyle = "rgba(104, 126, 158, 0.27)";
+        ctx.lineWidth = 1.35 / s;
+        for (let v = majorMinX; v <= majorMaxX; v += majorStep) {
+          ctx.beginPath(); ctx.moveTo(v, gMinZ); ctx.lineTo(v, gMaxZ); ctx.stroke();
+        }
+        for (let v = majorMinZ; v <= majorMaxZ; v += majorStep) {
+          ctx.beginPath(); ctx.moveTo(gMinX, v); ctx.lineTo(gMaxX, v); ctx.stroke();
+        }
+      }
+
+      // — 行政边界 —
+      if (state.layers.grid) {
+        if (state.dataset.city?.border?.length) {
+          drawPolygon(state.dataset.city.border, "rgba(47,125,246,0.035)", "rgba(47,125,246,0.22)", 2.6, true);
+          drawAdminLabel(state.dataset.city, "rgba(47,125,246,0.14)");
+        }
+        // 区域（城区/收费区）按要求在导航页完全不显示：轮廓与名称都不画，只保留城市边界。
+        // 需要恢复时把下面的绘制块放回来即可。
+        if (false && state.dataset.districts?.length) {
+          state.dataset.districts.forEach(d => {
+            if (d?.border?.length) {
+              drawPolygon(d.border, "rgba(42,182,115,0.05)", "rgba(42,182,115,0.25)", 2, true);
+            }
+          });
+        }
+      }
+
+      // — 铁路 —
+      if (state.layers.rail && state.dataset.railLine) {
+        state.dataset.railLine.segments.forEach((seg) => {
+          ctx.beginPath();
+          seg.path.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z); });
+          ctx.strokeStyle = "#00a7a7";
+          ctx.lineWidth = 4 / s;
+          ctx.setLineDash([7 / s, 5 / s]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // — 道路网络 —
+
+      if (state.layers.roads) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        // 收集所有段并按等级排序：低等级先画，高等级覆盖在上面
+        const allSegments = [];
+        state.dataset.roads.forEach((road) => {
+          road.segments.forEach((segment) => {
+            allSegments.push({ road, segment });
+          });
+        });
+        const roadDrawPriority = {
+          LANE: 0,
+          REGULAR_ROAD: 1,
+          STRATEGIC_ROUTE: 2,
+          EXPRESSWAY: 3,
+          HIGHWAY: 4
+        };
+        const elevationDrawPriority = { UNDERGROUND: 0, GROUND: 1, ELEVATED: 2 };
+        // 地下先画、地面居中、高架最后覆盖；同层内再按道路等级排序。
+        allSegments.sort((a, b) => {
+          const layerDiff = (elevationDrawPriority[a.segment.elevationLayer || "GROUND"] ?? 1)
+            - (elevationDrawPriority[b.segment.elevationLayer || "GROUND"] ?? 1);
+          return layerDiff || (roadDrawPriority[a.segment.level] ?? 1)
+            - (roadDrawPriority[b.segment.level] ?? 1);
+        });
+        allSegments.forEach(({ segment }) => {
+          const { level, laneCount } = segment;
+          const elevationLayer = segment.elevationLayer || "GROUND";
+          let lineW = roadLineWidth(level, laneCount, segment.roadWidth);
+          let fillColor, edgeColor, edgeW;
+
+          if (level === "LANE") {
+            fillColor = "#ffffff";
+            edgeColor = "rgba(20,32,51,0.56)";
+            edgeW = lineW + 1 / s;
+          } else if (level === "HIGHWAY") {
+            // 高速：比快速公路更浓一档的黄色（原先的红色会被误读成"封路/告警"）
+            fillColor = "#d9a300";
+            edgeColor = "rgba(176,124,0,0.55)";
+            edgeW = lineW + 0.6;
+          } else if (level === "EXPRESSWAY") {
+            fillColor = "#e6a817";
+            edgeColor = "rgba(210,150,20,0.55)";
+            edgeW = lineW + 0.5;
+          } else if (level === "STRATEGIC_ROUTE") {
+            fillColor = "#f5d76e";
+            edgeColor = "rgba(200,160,40,0.35)";
+            edgeW = lineW + 0.35;
+          } else {
+            fillColor = "#ffffff";
+            edgeColor = "rgba(20,32,51,0.70)";
+            edgeW = lineW + 1.2 / s;
+          }
+
+          // 图层交界仍使用对应道路的宽度、描边和实线样式，只替换内部填充色。
+          if (segment.crossLayer) fillColor = "rgba(174,86,255,0.92)";
+
+          if (!segment.crossLayer && elevationLayer === "ELEVATED") {
+            // 高架略窄并带偏移桥影，重叠时仍能看到下方地面路的边缘。
+            lineW = Math.max(1 / s, lineW - 1.5 / s);
+            traceSegmentPath(segment, 1.8 / s, 2.2 / s);
+            ctx.strokeStyle = "rgba(25,35,49,0.28)";
+            ctx.lineWidth = lineW + 3 / s;
+            ctx.stroke();
+          }
+
+          if (!segment.crossLayer && elevationLayer === "UNDERGROUND") {
+            // 地下层比其他层更宽，虚线会从完全重合的道路两侧露出来。
+            lineW += 4 / s;
+            fillColor = "rgba(112,122,136,0.48)";
+            edgeColor = "rgba(84,94,108,0.30)";
+            edgeW = lineW + 0.8 / s;
+            ctx.setLineDash([5 / s, 4 / s]);
+          }
+
+          if (edgeColor) {
+            traceSegmentPath(segment);
+            ctx.strokeStyle = edgeColor;
+            ctx.lineWidth = edgeW || (lineW + 0.6 / s);
+            ctx.stroke();
+          }
+          traceSegmentPath(segment);
+          ctx.strokeStyle = fillColor;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        // — 道路名称标签（世界坐标渲染，随缩放同步）—
+        state.dataset.roads.forEach((road) => {
+          if (road.hideLabel || road.auxiliary || road.id === "MANUAL_CONNECTIONS") return;
+          if (!road.segments || road.segments.length === 0) return;
+          const name = String(road.name || "").split(/[|\/]/)[0].trim();
+          if (!name) return;
+          const firstSeg = road.segments[0];
+          const elevationLayer = firstSeg.elevationLayer || road.elevationLayer || "GROUND";
+          const displayName = elevationLayer === "UNDERGROUND" ? `↓ ${name}`
+            : elevationLayer === "ELEVATED" ? `↑ ${name}` : name;
+          // 名称字号按道路宽度的比例取；0.65 时偏大，改为约一半
+          const labelFs = roadLineWidth(firstSeg.level, firstSeg.laneCount, firstSeg.roadWidth) * 0.32;
+          if (labelFs < 0.8) return;
+
+          let lx, lz;
+          if (road.labelPos && Number.isFinite(road.labelPos.x) && Number.isFinite(road.labelPos.z)) {
+            lx = road.labelPos.x;
+            lz = road.labelPos.z;
+          } else {
+            const midSeg = road.segments[Math.floor(road.segments.length / 2)];
+            lx = (midSeg.start.x + midSeg.end.x) / 2;
+            lz = (midSeg.start.z + midSeg.end.z) / 2;
+          }
+          ctx.save();
+          ctx.translate(lx, lz);
+          ctx.font = `${labelFs}px "PingFang SC","Microsoft YaHei","Segoe UI",sans-serif`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "center";
+
+          // 描边背景（白色描边使文字在浅色路上可读）
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = labelFs * 0.28;
+          ctx.lineJoin = "round";
+          ctx.strokeText(displayName, 0, labelFs * 0.08);
+
+          ctx.fillStyle = elevationLayer === "UNDERGROUND" ? "#7b8492"
+            : elevationLayer === "ELEVATED" ? "#18263a" : "#1c2433";
+          ctx.fillText(displayName, 0, labelFs * 0.08);
+          ctx.restore();
+        });
+
+        // 单行箭头在名称之后绘制并偏离正中心，避免被道路名称完全覆盖。
+        allSegments.forEach(({ segment }) => {
+          if (!segment.oneWay || segment.crossLayer) return;
+          const dx = segment.end.x - segment.start.x;
+          const dz = segment.end.z - segment.start.z;
+          const length = Math.hypot(dx, dz);
+          if (length < 0.001) return;
+          const ux = dx / length, uz = dz / length;
+          const mx = segment.start.x + dx * 0.68;
+          const mz = segment.start.z + dz * 0.68;
+          const size = 7 / s;
+          const back = 4 / s;
+          ctx.beginPath();
+          ctx.moveTo(mx + ux * size, mz + uz * size);
+          ctx.lineTo(mx - ux * back - uz * size * 0.7, mz - uz * back + ux * size * 0.7);
+          ctx.lineTo(mx - ux * back + uz * size * 0.7, mz - uz * back - ux * size * 0.7);
+          ctx.closePath();
+          ctx.strokeStyle = "rgba(255,255,255,0.96)";
+          ctx.lineWidth = 2.5 / s;
+          ctx.stroke();
+          ctx.fillStyle = "#ffd400";
+          ctx.fill();
+        });
+      }
+
+      // — 公交线路（含路线名称）—
+      if (state.layers.bus && state.dataset.busRoute && state.dataset.busRoute.busPath) {
+        state.dataset.busRoute.busPath.forEach((roadSeg) => {
+          if (roadSeg.length < 2) return;
+          ctx.beginPath();
+          roadSeg.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z); });
+          ctx.strokeStyle = "#2f7df6";
+          ctx.lineWidth = 3.6 / s;
+          ctx.setLineDash([5 / s, 6 / s]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // — 规划路线 —
+      if (state.currentRoute && state.currentRoute.points.length > 1) {
+        ctx.beginPath();
+        state.currentRoute.points.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z); });
+        ctx.strokeStyle = "#ff8e3c";
+        ctx.lineWidth = 7 / s;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.shadowColor = "rgba(255,142,60,0.24)";
+        ctx.shadowBlur = 18 / s;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const start = state.currentRoute.points[0];
+        const end = state.currentRoute.points[state.currentRoute.points.length - 1];
+        [{ point: start, color:"#1fb56f", text:"起" }, { point: end, color:"#ec5b56", text:"终" }].forEach((m) => {
+          ctx.beginPath();
+          ctx.arc(m.point.x, m.point.z, 9 / s, 0, Math.PI * 2);
+          ctx.fillStyle = m.color; ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / s; ctx.stroke();
+          ctx.save();
+          ctx.fillStyle = "#fff";
+          ctx.font = `${Math.max(10, 11 / s)}px sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(m.text, m.point.x, m.point.z);
+          ctx.restore();
+        });
+      }
+
+      // — POI 渲染（新样式：实心圆点 + 上方文字 + 白边框）—
+      state.dataset.locations.forEach((location) => {
+        const style = getPOIStyle(location.type);
+        const r = 7 / s;
+        // 实心圆点
+        ctx.beginPath();
+        ctx.arc(location.coord.x, location.coord.z, r, 0, Math.PI * 2);
+        ctx.fillStyle = style.color;
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5 / s;
+        ctx.stroke();
+
+        // 文字显示在圆点上方
+        ctx.save();
+        const fontSize = Math.max(9, 10 / s);
+        ctx.font = `bold ${fontSize}px "Segoe UI",sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        const textY = location.coord.z - r - 3 / s;
+        // 白色描边（实现白边框效果）
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = Math.max(2, 3 / s);
+        ctx.lineJoin = "round";
+        ctx.strokeText(location.nameZh, location.coord.x, textY);
+        ctx.fillStyle = style.color;
+        ctx.fillText(location.nameZh, location.coord.x, textY);
+        ctx.restore();
+      });
+
+      // — 站点 —
+      if (state.layers.bus) {
+        state.dataset.busStops.forEach((stop) => {
+          ctx.beginPath();
+          ctx.arc(stop.coord.x, stop.coord.z, 5 / s, 0, Math.PI * 2);
+          ctx.fillStyle = "#2f7df6"; ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 / s; ctx.stroke();
+        });
+      }
+
+      // 建筑（伪3D效果，支持 rects 矩形格式）
+      if (state.layers.buildings && state.dataset.buildings && state.dataset.buildings.length) {
+        state.dataset.buildings.forEach(b => {
+          const hasRects = b.rects && b.rects.length > 0;
+          const hasBorder = b.border && b.border.length >= 3;
+          if (!hasRects && !hasBorder) return;
+          let labelLiftX = 0;
+          let labelLiftZ = 0;
+
+          // 获取所有矩形或边框的顶点列表
+          let rectList = [];
+          if (hasRects) {
+            rectList = b.rects.map(r => ({
+              x1: r.x1, z1: r.z1, x2: r.x2, z2: r.z2,
+              corners: [{x: r.x1, z: r.z1}, {x: r.x2, z: r.z1}, {x: r.x2, z: r.z2}, {x: r.x1, z: r.z2}]
+            }));
+          }
+
+          // 固定屏幕高度的导航式 3D 建筑：缩放地图时仍保持清晰的立体感。
+          const drawRect3D = (corners) => {
+            let area2 = 0;
+            corners.forEach((p, i) => {
+              const q = corners[(i + 1) % corners.length];
+              area2 += p.x * q.z - q.x * p.z;
+            });
+            const footprintPx = Math.sqrt(Math.abs(area2) * 0.5) * s;
+            const heightPx = Math.max(7, Math.min(16, 7 + footprintPx * 0.09));
+            const liftX = heightPx * 0.42 / s;
+            const liftZ = -heightPx / s;
+            const shadowX = 4 / s;
+            const shadowZ = 5 / s;
+            labelLiftX = Math.max(labelLiftX, liftX);
+            labelLiftZ = Math.min(labelLiftZ, liftZ);
+
+            // 柔和落影，让建筑与底图产生明确高度差。
+            ctx.beginPath();
+            corners.forEach((p, i) => i === 0
+              ? ctx.moveTo(p.x + shadowX, p.z + shadowZ)
+              : ctx.lineTo(p.x + shadowX, p.z + shadowZ));
+            ctx.closePath();
+            ctx.fillStyle = "rgba(28,40,58,0.16)";
+            ctx.fill();
+
+            // 每一面单独着色，形成明确的受光面和背光面。
+            corners.forEach((p, i) => {
+              const q = corners[(i + 1) % corners.length];
+              const edgeX = q.x - p.x;
+              const edgeZ = q.z - p.z;
+              const lightSide = Math.abs(edgeX) >= Math.abs(edgeZ);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.z);
+              ctx.lineTo(q.x, q.z);
+              ctx.lineTo(q.x + liftX, q.z + liftZ);
+              ctx.lineTo(p.x + liftX, p.z + liftZ);
+              ctx.closePath();
+              ctx.fillStyle = lightSide ? "rgba(160,174,191,0.94)" : "rgba(124,140,161,0.96)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(77,92,113,0.38)";
+              ctx.lineWidth = 0.65 / s;
+              ctx.stroke();
+            });
+
+            // 浅色屋顶保持导航地图的轻量风格，并用高光边强调体块。
+            ctx.beginPath();
+            corners.forEach((p, i) => i === 0
+              ? ctx.moveTo(p.x + liftX, p.z + liftZ)
+              : ctx.lineTo(p.x + liftX, p.z + liftZ));
+            ctx.closePath();
+            ctx.fillStyle = BUILDING_TYPE_COLORS[b.type || "GENERAL"] || BUILDING_TYPE_COLORS.GENERAL;
+            ctx.fill();
+            ctx.strokeStyle = "rgba(112,128,149,0.62)";
+            ctx.lineWidth = 1 / s;
+            ctx.stroke();
+          };
+
+          if (hasRects) {
+            rectList.forEach(r => drawRect3D(r.corners));
+          } else {
+            drawRect3D(b.border);
+          }
+
+          // 建筑名称（使用整体包围盒中心）
+          let cx, cz;
+          if (Number.isFinite(b.labelX)) {
+            cx = b.labelX; cz = b.labelZ;
+          } else if (hasRects) {
+            const allX = b.rects.flatMap(r => [r.x1, r.x2]);
+            const allZ = b.rects.flatMap(r => [r.z1, r.z2]);
+            cx = (Math.min(...allX) + Math.max(...allX)) / 2 + labelLiftX;
+            cz = (Math.min(...allZ) + Math.max(...allZ)) / 2 + labelLiftZ;
+          } else {
+            cx = b.border.reduce((s, p) => s + p.x, 0) / b.border.length + labelLiftX;
+            cz = b.border.reduce((s, p) => s + p.z, 0) / b.border.length + labelLiftZ;
+          }
+          const sp = toScreen(cx, cz);
+          // 建筑名称：屏幕坐标固定大小，不随视角缩放
+          ctx.save();
+          ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+          ctx.font = "600 12px \"PingFang SC\",\"Microsoft YaHei\",sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(80,80,90,0.85)";
+          ctx.fillText((BUILDING_TYPE_ICONS[b.type || "GENERAL"] || "🏢") + " " + (b.name || ""), sp.x, sp.y - 16);
+          ctx.restore();
+
+          // 场所
+          if (b.places && b.places.length) {
+            const dpr = window.devicePixelRatio;
+            b.places.forEach(m => {
+              // 内部地点与建筑屋顶使用相同抬升量，避免图标留在“地面层”。
+              const sp = toScreen(m.x + labelLiftX, m.z + labelLiftZ);
+              ctx.save();
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              // 按通用场所类型显示图标
+              ctx.fillStyle = "rgba(244,179,33,0.85)";
+              ctx.font = "14px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(PLACE_TYPE_ICONS[m.type || "GENERAL"] || "📍", sp.x, sp.y);
+              // 场所名称
+              if (m.name) {
+                ctx.fillStyle = "#333";
+                ctx.font = "9px sans-serif";
+                ctx.textBaseline = "top";
+                ctx.fillText(m.name, sp.x, sp.y + 7);
+              }
+              ctx.restore();
+            });
+          }
+        });
+      }
+
+      // — 导航路线渲染 —
+      renderNavRoute();
+
+      ctx.restore();
+      drawPlayerMarker();
+    }
+
+    function drawPlayerMarker() {
+      if (!state.settings.showPlayerPosition || !state.playerPosition) return;
+      const p = state.playerPosition;
+      const sp = toScreen(p.x, p.z);
+      if (sp.x < -24 || sp.y < -24 || sp.x > state.mapWidth + 24 || sp.y > state.mapHeight + 24) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate((Number(p.yaw) || 0) * Math.PI / 180 + Math.PI);
+      // 尺寸与"默认道路段"（一般道路 · 2 车道）的绘制宽度刚好一致，并随地图缩放。
+      // 三角底边在当前几何下是 -10 … +10，即 20 个绘制单位。
+      const defaultRoadPx = roadLineWidth("REGULAR_ROAD", 2, null) * state.view.scale;
+      const TRIANGLE_BASE_UNITS = 20;
+      const markerScale = Math.max(0.05, defaultRoadPx / TRIANGLE_BASE_UNITS);
+      ctx.scale(markerScale, markerScale);
+      ctx.beginPath();
+      ctx.moveTo(0, -11.55);
+      ctx.lineTo(10, 5.77);
+      ctx.lineTo(-10, 5.77);
+      ctx.closePath();
+      ctx.shadowColor = "rgba(22,101,52,0.35)";
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = "#22c55e";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function bindEvents() {
+      mapModeToggle.addEventListener("click", toggleMapMode);
+      mtrOriginInput.addEventListener("input", () => {
+        renderMtrStationSearch(mtrOriginInput, mtrOriginPanel);
+        updateMtrPreferenceVisibility();
+      });
+      mtrDestInput.addEventListener("input", () => {
+        renderMtrStationSearch(mtrDestInput, mtrDestPanel);
+        updateMtrPreferenceVisibility();
+      });
+      mtrOriginInput.addEventListener("focus", () => { if (!mtrOriginInput.value) renderMtrStationSearch(mtrOriginInput, mtrOriginPanel); });
+      mtrDestInput.addEventListener("focus", () => { if (!mtrDestInput.value) renderMtrStationSearch(mtrDestInput, mtrDestPanel); });
+      document.querySelectorAll("[data-mtr-preference]").forEach(button => button.addEventListener("click", () => {
+        state.mtrPreference = button.dataset.mtrPreference;
+        document.querySelectorAll("[data-mtr-preference]").forEach(item => item.classList.toggle("active", item === button));
+        if (selectedMtrStation(mtrOriginInput) && selectedMtrStation(mtrDestInput)) {
+          planMtrNavigation({ preserveViewport: true });
+        }
+      }));
+      document.getElementById("mtrPlanBtn").addEventListener("click", planMtrNavigation);
+      document.getElementById("mtrPlanBtn").addEventListener("dblclick", pushMtrNavigationPreview);
+      // 开始导航（蓝色三角形）：单击 = 计算/刷新方案，双击 = 推送当前选中的方案。
+      // 单击延迟执行、双击时取消，这样"已显示方案后双击"不会又刷新一遍方案。
+      const navRouteClickDelay = 260;
+      let navRouteClickTimer = 0;
+      const navRouteBtnEl = document.getElementById("navRouteBtn");
+      if (navRouteBtnEl) {
+        navRouteBtnEl.addEventListener("dblclick", (event) => {
+          event.preventDefault();
+          clearTimeout(navRouteClickTimer);
+          if (state.navSelectedIdx < 0 || !state.navRoutes?.[state.navSelectedIdx]) {
+            showNavToast("请先在上方选择一个路线方案，再双击推送", true);
+            return;
+          }
+          pushRouteToGame(state.navSelectedIdx);
+        });
+      }
+      mtrRoutePanel.addEventListener("click", () => { mtrRoutePanel.classList.add("selected"); draw(); });
+      mtrRoutePanel.addEventListener("dblclick", pushMtrNavigationPreview);
+      document.querySelectorAll(".header-btn[data-layer]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const layer = btn.dataset.layer;
+          const was = state.layers[layer];
+          state.layers[layer] = !was;
+          btn.classList.toggle("active");
+          draw();
+        });
+      });
+
+      searchInput.addEventListener("input", () => {
+        delete searchInput.dataset.selectedId;
+        renderSearch(searchInput.value);
+      });
+      locInput.addEventListener("input", () => {
+        delete locInput.dataset.selectedId;
+        renderSearchFor(locInput, locSearchPanel);
+      });
+      centerSearchInput.addEventListener("input", () => {
+        delete centerSearchInput.dataset.selectedId;
+        renderSearchFor(centerSearchInput, centerSearchPanel, true);
+      });
+      document.addEventListener("click", (e) => {
+        if (state.mapMode === "mtr" && !e.target.closest("#mtrNav")) dismissMtrEndpointSearch();
+        if (!e.target.closest("#navDestRow")) searchPanel.style.display = "none";
+        if (!e.target.closest("#navLocRow")) locSearchPanel.style.display = "none";
+        if (!e.target.closest("#centerSearchWrap")) centerSearchPanel.style.display = "none";
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.mapMode === "mtr") {
+          e.preventDefault();
+          const searchOpen = mtrOriginPanel.style.display === "block" || mtrDestPanel.style.display === "block";
+          if (searchOpen) {
+            dismissMtrEndpointSearch();
+          } else if (mtrOriginInput.value || mtrDestInput.value || state.mtrNavigation) {
+            resetMtrNavigation();
+          }
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault(); searchInput.focus();
+        }
+      });
+
+      // 启动导航按钮（蓝色三角形）：延迟到双击判定之后再刷新方案
+      document.getElementById("navRouteBtn").addEventListener("click", () => {
+        clearTimeout(navRouteClickTimer);
+        navRouteClickTimer = setTimeout(computeAndShowRoutes, navRouteClickDelay);
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        state.dragging = true;
+        state.movedDuringDrag = false;
+        state.dragOrigin = { x: e.clientX - state.view.ox, y: e.clientY - state.view.oy };
+        canvas.style.cursor = "grabbing";
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!state.dragging) return;
+        state.movedDuringDrag = true;
+        state.view.ox = e.clientX - state.dragOrigin.x;
+        state.view.oy = e.clientY - state.dragOrigin.y;
+        draw();
+        hidePopup();
+      });
+      window.addEventListener("mouseup", () => {
+        state.dragging = false;
+        canvas.style.cursor = "grab";
+      });
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left, py = e.clientY - rect.top;
+        const before = toWorld(px, py);
+        const ratio = e.deltaY > 0 ? 0.72 : 1.22;
+        state.view.scale = Math.max(MIN_MAP_SCALE, Math.min(100.0, state.view.scale * ratio));
+        const after = toScreen(before.x, before.z);
+        state.view.ox += px - after.x;
+        state.view.oy += py - after.y;
+        zoomText.textContent = `缩放: ${state.view.scale.toFixed(2)}×`;
+        updateScaleBar();
+        draw();
+      });
+      canvas.addEventListener("click", (e) => {
+        if (state.movedDuringDrag) return;
+        if (state.mapMode === "mtr") { hidePopup(); return; }
+        const rect = canvas.getBoundingClientRect();
+        const feature = pickFeature(e.clientX - rect.left, e.clientY - rect.top);
+        if (!feature) { hidePopup(); return; }
+        showPopup(feature, e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      document.getElementById("setOriginBtn").addEventListener("click", () => applySelectedFeatureAsEndpoint(true));
+      document.getElementById("setDestBtn").addEventListener("click", () => applySelectedFeatureAsEndpoint(false));
+      document.getElementById("zoomIn").addEventListener("click", () => {
+        state.view.scale = Math.min(100.0, state.view.scale * 1.16);
+        zoomText.textContent = `缩放: ${state.view.scale.toFixed(2)}×`;
+        updateScaleBar();
+        draw();
+      });
+      document.getElementById("zoomOut").addEventListener("click", () => {
+        state.view.scale = Math.max(MIN_MAP_SCALE, state.view.scale / 1.5);
+        zoomText.textContent = `缩放: ${state.view.scale.toFixed(2)}×`;
+        updateScaleBar();
+        draw();
+      });
+      document.getElementById("resetView").addEventListener("click", () => {
+        const bounds = state.mapMode === "mtr" ? mtrBounds() : null;
+        setViewport(bounds || { minX:-145, maxX:145, minZ:-105, maxZ:105 }, state.mapMode === "mtr" ? 100 : 80);
+      });
+    }
+
+    async function init() {
+      try {
+        loadUiSettings();
+        initSettingsMenu();
+        state.dataset = createEmptyDataset();
+        state.routingModel = null;
+        state.placeOptions = buildPlaceOptions(state.dataset);
+        state.searchItems = buildSearchItems(state.dataset);
+        bindEvents();
+        resizeCanvas();
+        setViewport({ minX:-145, maxX:145, minZ:-105, maxZ:105 }, 80);
+        pollPlayerPosition();
+        setInterval(pollPlayerPosition, 500);
+        setInterval(() => { if (state.mapMode === "mtr") void pollMtrData(); }, 1500);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    // R 键手动刷新道路数据
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.target.closest("input")) {
+        e.preventDefault();
+        reloadData();
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    init();
+
+    // ===== 导入编辑器存档 =====
+
+    /** 计算导入数据的边界盒 */
+    function computeImportedBounds(roads, city, districts, buildings) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const r of roads) {
+        for (const seg of r.segments) {
+          [seg.start, seg.end].forEach(p => {
+            if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+            if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+          });
+        }
+      }
+      // 也纳入区域边界点
+      for (const region of [city, ...(Array.isArray(districts) ? districts : [])]) {
+        if (!region?.border) continue;
+        region.border.forEach(p => {
+          if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+          if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+        });
+      }
+      // 纳入建筑边界（支持 rects 和 border）
+      if (buildings) {
+        for (const b of buildings) {
+          if (b.rectangles && b.rectangles.length > 0) {
+            for (const r of b.rectangles) {
+              if (r.x1 < minX) minX = r.x1; if (r.x2 > maxX) maxX = r.x2;
+              if (r.z1 < minZ) minZ = r.z1; if (r.z2 > maxZ) maxZ = r.z2;
+            }
+          } else if (b.border) {
+            b.border.forEach(p => {
+              if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+              if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+            });
+          }
+        }
+      }
+      if (!isFinite(minX)) return null;
+      return { minX, maxX, minZ, maxZ };
+    }
+
+    /** 转换编辑器存档 → 导航页数据集格式 */
+    function convertEditorSaveToDataset(save) {
+      const snapshot = save.snapshot;
+      if (!snapshot || !snapshot.roads || !snapshot.nodes) return null;
+      const roads = snapshot.roads;
+      const nodes = snapshot.nodes;
+      const connections = snapshot.connections || [];
+      const districts = snapshot.savedDistricts || [];
+      const buildings = snapshot.savedBuildings || [];
+      console.log("[convert] snapshot.savedBuildings:", buildings.length, "条建筑");
+
+      // 转换道路：editor road（pointIndices → nodes[]）→ 道路段
+      const defaultLayerY = layer => layer === "ELEVATED" ? 76 : layer === "UNDERGROUND" ? 52 : 64;
+      const convertedRoads = roads.map(road => {
+        const elevationLayer = road.elevationLayer || "GROUND";
+        const indices = road.pointIndices || [];
+        const oneWay = road.oneWay === true;
+        const reverse = oneWay && road.oneWayDirection === "REVERSE";
+        const segments = [];
+        const segmentCount = road.closed === true && indices.length >= 3 ? indices.length : indices.length - 1;
+        for (let i = 0; i < segmentCount; i++) {
+          const a = indices[i], b = indices[(i + 1) % indices.length];
+          if (a < 0 || a >= nodes.length || b < 0 || b >= nodes.length) continue;
+          const startIndex = reverse ? b : a;
+          const endIndex = reverse ? a : b;
+          const start = { x: nodes[startIndex].x, z: nodes[startIndex].z };
+          const end = { x: nodes[endIndex].x, z: nodes[endIndex].z };
+          segments.push({
+            id: road.roadId + "_seg_" + i,
+            roadId: road.roadId,
+            roadName: road.name || "新建道路",
+            start, end, path: [start, end],
+            drivingDirection: road.direction || "RIGHT",
+            speedLimit: road.speed || 40,
+            laneCount: road.lanes || 2,
+            roadWidth: Number(road.roadWidth) > 0 ? Number(road.roadWidth) : (Number(road.lanes) || 2) * 3,
+            level: road.level || "REGULAR_ROAD",
+            elevationLayer,
+            oneWay,
+            oneWayDirection: reverse ? "REVERSE" : "FORWARD",
+            bidirectional: !oneWay,
+            traffic: "clear",
+            startY: Number.isFinite(nodes[startIndex].y) ? nodes[startIndex].y : defaultLayerY(elevationLayer),
+            endY: Number.isFinite(nodes[endIndex].y) ? nodes[endIndex].y : defaultLayerY(elevationLayer)
+          });
+        }
+        return {
+          id: road.roadId,
+          name: road.name || "新建道路",
+          nameZh: road.name || "新建道路", nameEn: "",
+          segments, raw: road,
+          elevationLayer,
+          labelFontSize: Number(road.labelFontSize) || 10,
+          labelPos: road.labelPos || null
+        };
+      });
+
+        const connectionSegments = connections
+          .filter(conn => conn?.kind === "LAYER_TRANSITION" || conn?.crossLayer)
+          .map((conn, ci) => {
+        const a = conn?.a, b = conn?.b;
+        if (!Number.isInteger(a) || !Number.isInteger(b) || !nodes[a] || !nodes[b]) return null;
+        const start = { x: nodes[a].x, z: nodes[a].z };
+        const end = { x: nodes[b].x, z: nodes[b].z };
+        const fromElevationLayer = conn.fromLayer || nodes[a].elevationLayer || conn.elevationLayer || "GROUND";
+        const toElevationLayer = conn.toLayer || nodes[b].elevationLayer || conn.elevationLayer || "GROUND";
+        const crossLayer = !!conn.crossLayer || fromElevationLayer !== toElevationLayer;
+        const elevationLayer = crossLayer ? fromElevationLayer : (conn.elevationLayer || fromElevationLayer);
+        return { id: "MANUAL_CONN_" + ci, roadId: "MANUAL_CONNECTIONS",
+          roadName: "", start, end, path: [start, end], elevationLayer,
+          startElevationLayer: fromElevationLayer, endElevationLayer: toElevationLayer, crossLayer,
+          transitionMode: conn.transitionMode === "RAMP" ? "RAMP" : "GENERAL",
+          startY: Number.isFinite(nodes[a].y) ? nodes[a].y : defaultLayerY(fromElevationLayer),
+          endY: Number.isFinite(nodes[b].y) ? nodes[b].y : defaultLayerY(toElevationLayer),
+          drivingDirection: "RIGHT", speedLimit: Number(conn.speed) || 30,
+          laneCount: Number(conn.lanes) || 1,
+          roadWidth: Number(conn.roadWidth) > 0 ? Number(conn.roadWidth) : (Number(conn.lanes) || 1) * 3,
+          level: conn.level || "LANE", bidirectional: true, traffic: "clear", auxiliary: true };
+      }).filter(Boolean);
+      if (connectionSegments.length > 0) {
+        convertedRoads.push({ id: "MANUAL_CONNECTIONS", name: "", nameZh: "", nameEn: "",
+          segments: connectionSegments, raw: null, auxiliary: true, hideLabel: true,
+          labelFontSize: 10, labelPos: null });
+      }
+
+      // 转换区域 → city / districts[]
+      let city = null;
+      const convertedDistricts = [];
+      for (const d of districts) {
+        const border = (d.points || d.border || []).map(p => ({ x: p.x, z: p.z }));
+        const obj = {
+          level: d.type === "city" ? "city" : (d.type === "toll" ? "toll" : "district"),
+          id: d.name || "unknown",
+          name: d.name || "未知区域", nameZh: d.name || "未知区域", nameEn: "",
+          border, labelX: d.labelX, labelZ: d.labelZ
+        };
+        if (d.type === "city") city = obj;
+        else convertedDistricts.push(obj);
+      }
+
+      return {
+        roads: convertedRoads, city, districts: convertedDistricts,
+        buildings: buildings.map(b => ({
+          id: b.id, name: b.name, border: b.border || [],
+          type: b.type || "GENERAL",
+          rects: b.rectangles || null,
+          places: (b.places || []).map(place => ({ name: place.name, type: place.type || "GENERAL", org: place.org || "", x: place.pos.x, z: place.pos.z })),
+          labelX: b.labelX, labelZ: b.labelZ
+        })),
+        locations: [], busStops: [], busRoutes: [], busRoute: null,
+        railLines: [], railLine: null, operators: [], operator: null,
+        entries: [], manifest: null,
+        // 计算导入数据的边界，用于自动缩放
+        bounds: computeImportedBounds(convertedRoads, city, convertedDistricts, buildings),
+        stats: {
+          fileCount: 0, locationCount: 0,
+          roadCount: convertedRoads.length,
+          roadSegmentCount: convertedRoads.reduce((s, r) => s + r.segments.length, 0),
+          busStopCount: 0, busRouteCount: 0, railLineCount: 0, loadMs: 0
+        }
+      };
+    }
+
+    /** 执行导入：替换当前数据集并重绘 */
+    function loadImportSave(save) {
+      const overlay = document.getElementById("importOverlay");
+      if (overlay) overlay.style.display = "none";
+      const converted = convertEditorSaveToDataset(save);
+      if (!converted) { alert("存档数据格式无效"); return; }
+      // 如果 dataset 还未初始化，创建一个空壳
+      if (!state.dataset) {
+        state.dataset = { locations: [], busStops: [], busRoutes: [], busRoute: null,
+          railLines: [], railLine: null, operators: [], operator: null,
+          entries: [], manifest: null };
+      }
+      // 替换数据集中的道路和区域
+      state.dataset.roads = converted.roads;
+      state.dataset.city = converted.city;
+      state.dataset.districts = converted.districts;
+      state.dataset.buildings = converted.buildings;
+      console.log("[import] state.dataset.buildings:", state.dataset.buildings?.length, "条建筑");
+      state.dataset.locations = [];
+      state.dataset.busStops = [];
+      state.dataset.busRoutes = [];
+      state.dataset.busRoute = null;
+      state.dataset.railLines = [];
+      state.dataset.railLine = null;
+      state.dataset.operators = [];
+      state.dataset.operator = null;
+      state.dataset.stats = converted.stats;
+      state.routingModel = null;
+      state.placeOptions = [];
+      state.searchItems = buildSearchItems(state.dataset);
+      state.currentRoute = null;
+      state.navGraph = null;
+      state.navRoutes = [];
+      state.navSelectedIdx = -1;
+      routePanel.style.display = "none";
+      clearGameNavRoute();
+      state.importedFromEditor = true;  // 标记已导入，阻止自动刷新覆盖
+      // 自动缩放到导入数据区域
+      if (converted.bounds) {
+        setViewport(converted.bounds, 60);
+      } else {
+        draw();
+      }
+    }
+
+    /** 打开导入覆盖层，从 localStorage 读取编辑器存档 */
+    async function handleImport() {
+      console.log("[import] handleImport 被调用");
+      const overlay = document.getElementById("importOverlay");
+      const modalBody = document.getElementById("importModalBody");
+      if (!overlay || !modalBody) {
+        console.error("[import] DOM 元素缺失: overlay=" + !!overlay + " modalBody=" + !!modalBody);
+        return;
+      }
+      modalBody.innerHTML = '<div class="import-empty">加载中...</div>';
+      overlay.style.display = "flex";
+      try {
+        // 只读取模组服务端存档，不再读取浏览器 Demo/localStorage 数据。
+        const response = await fetch(getNavApiBase() + "/api/saves?scope=public", { cache: "no-store" });
+        if (!response.ok) throw new Error("模组存档读取失败: " + response.status);
+        let slots = await response.json();
+        if (!Array.isArray(slots)) slots = [];
+        console.log("[import] 模组存档数: " + slots.length);
+        if (slots.length === 0) {
+          modalBody.innerHTML = '<div class="import-empty">暂无编辑器存档<br><small>请先在编辑器中保存存档</small></div>';
+          return;
+        }
+        // 兼容旧存档字段，但数据来源始终是模组 API。
+        const saves = slots.map(s => ({
+          id: s.id,
+          name: s.name,
+          time: s.time || s.createdAt,
+          editor: s.editor,
+          editCount: s.editCount,
+          approvedBy: s.approvedBy,
+          snapshot: s.snapshot || s.data
+        }));
+        modalBody.innerHTML = saves.map(s => {
+          const t = new Date(s.time);
+          const ts = t.getFullYear() + "-" + String(t.getMonth()+1).padStart(2,"0") + "-" + String(t.getDate()).padStart(2,"0")
+            + " " + String(t.getHours()).padStart(2,"0") + ":" + String(t.getMinutes()).padStart(2,"0");
+          const roads = s.snapshot?.roads ? s.snapshot.roads.length : 0;
+          const nodes = s.snapshot?.nodes ? s.snapshot.nodes.filter(Boolean).length : 0;
+          return '<div class="import-slot" data-id="' + escapeHtml(s.id || "") + '">'
+            + '<div><div class="name">' + escapeHtml(s.name || "未命名存档") + '</div>'
+            + '<div class="meta">' + ts + ' · 编辑人 ' + escapeHtml(s.editor || "-") + ' · 总编辑 ' + (s.editCount || 1) + ' 次 · 审批人 ' + escapeHtml(s.approvedBy || "-") + ' · ' + roads + ' 条道路 · ' + nodes + ' 个节点</div></div>'
+            + '<span class="btn" data-action="import">导入</span></div>';
+        }).join("");
+        // 绑定存档点击事件
+        modalBody.querySelectorAll(".import-slot").forEach(el => {
+          el.addEventListener("click", () => {
+            const id = el.dataset.id;
+            const save = saves.find(s => s.id === id);
+            if (save) loadImportSave(save);
+          });
+        });
+      } catch (e) {
+        console.error("[import] 读取失败:", e);
+        modalBody.innerHTML = '<div class="import-empty">读取存档失败: ' + escapeHtml(e.message) + '<br><small>请确认已在编辑器中创建过存档</small></div>';
+      }
+    }
+
+    // 绑定导入按钮事件
+    try {
+      console.log("[import] 开始绑定导入按钮...");
+      const importBtn = document.getElementById("importEditorBtn");
+      const importOverlay = document.getElementById("importOverlay");
+      const importClose = document.getElementById("importOverlayClose");
+      console.log("[import] 元素查找: btn=" + !!importBtn + " overlay=" + !!importOverlay + " close=" + !!importClose);
+      if (importBtn) importBtn.addEventListener("click", handleImport);
+      else console.warn("[import] importEditorBtn 未找到");
+      if (importClose) importClose.addEventListener("click", () => {
+        if (importOverlay) importOverlay.style.display = "none";
+      });
+      if (importOverlay) importOverlay.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) e.currentTarget.style.display = "none";
+      });
+      console.log("[import] 导入按钮绑定完成");
+    } catch (e) {
+      console.error("[import] 初始化失败:", e);
+    }
+  </script>
+</body>
+</html>
+
+

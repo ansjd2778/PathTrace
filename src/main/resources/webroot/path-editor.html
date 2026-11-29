@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMC 路径编辑器 · 游戏/网页双端联动</title>
+<link rel="stylesheet" href="path-editor.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="title">PMC 路径编辑器 · 游戏 / 网页双端联动</div>
+    <div class="subtitle">统一使用 Minecraft 世界坐标 (X, Y, Z)，与游戏端采集笔 JSON 格式完全一致</div>
+  </div>
+  <div class="badge-row">
+    <span class="chip" id="pointsChip">0 个路径点</span>
+    <span class="chip" id="lengthChip">0 m</span>
+    <span class="chip" id="roadChip">道路: 暂无</span>
+    <span class="chip" id="modeChip">模式: 平移</span>
+    <span class="chip" id="syncChip" style="background:rgba(236,91,86,0.08);color:#a63a3a">游戏同步: 未连接</span>
+  </div>
+  <a class="link-btn" href="./map-navigation.html">← 返回网页导航</a>
+</header>
+
+<div class="layout">
+  <aside>
+    <div id="connectHint" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:14px;background:rgba(255,142,60,0.1);color:#a84e0a;font-size:12px;line-height:1.6">
+      <strong>连接模式：</strong><span id="connectHintText">请先点击起点</span>
+    </div>
+
+    <section class="panel" id="roadMetaPanel" style="display:none">
+      <h2>道路元信息（导出 PMCMS road JSON 时用）</h2>
+      <p class="hint">这些字段会原样写入 `road/XX路.json`，符合 PMCMS 格式说明文档。只要当前有 <strong>2 个及以上路径点</strong>，点下面的"直接保存 PMCMS 道路"就会把它保存成道路文件。</p>
+      <div class="field">
+        <label for="roadName">道路名称 (中文名|英文名)</label>
+        <input id="roadName" type="text" value="新建道路|New Road" required aria-required="true">
+      </div>
+      <div class="field">
+        <label for="roadId">道路唯一 ID</label>
+        <input id="roadId" type="text" value="ROAD_NEW_001">
+      </div>
+      <div class="btn-row three">
+        <div class="field" style="margin:0">
+          <label>等级</label>
+          <select id="roadLevel">
+            <option value="REGULAR_ROAD" selected>一般道路</option>
+            <option value="STRATEGIC_ROUTE">主要干线</option>
+            <option value="HIGHWAY">高速公路</option>
+            <option value="EXPRESSWAY">快速公路</option>
+            <option value="LANE">小巷</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label>方向</label>
+          <select id="roadDirection">
+            <option value="RIGHT" selected>RIGHT (右行)</option>
+            <option value="LEFT">LEFT (左行)</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label>限速</label>
+          <input id="roadSpeed" type="number" value="50">
+        </div>
+      </div>
+      <!-- 高速公路收费：仅当等级选为“高速公路”时显示。
+           这里是普通流内元素（非绝对定位），出现时会把下方内容整体下移一行，
+           因此不会与上一行的“限速”输入框重叠。 -->
+      <div class="field toll-field" id="roadTollField" style="display:none">
+        <label for="roadTollRate">高速费（元 / 10 米）</label>
+        <input id="roadTollRate" type="number" min="0" step="0.1" value="0" placeholder="例如 1.5">
+        <p class="toll-summary" id="roadTollSummary"></p>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>车道数</label>
+        <input id="roadLanes" type="number" value="2" min="1" max="12">
+        <label>道路总宽度（格）</label>
+        <input id="roadWidth" type="number" value="6" min="0.5" step="0.5">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label><input id="roadOneWay" type="checkbox"> 单行道</label>
+      </div>
+      <div class="field" id="roadOneWayDirectionField" style="display:none">
+        <label>单行方向</label>
+        <select id="roadOneWayDirection">
+          <option value="FORWARD">首节点 → 末节点</option>
+          <option value="REVERSE">末节点 → 首节点</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>信息导入</h2>
+      <div class="btn-row">
+        <button class="primary-btn" id="pullFromGameBtn">从客户端导入</button>
+        <button class="primary-btn" id="pushToGameBtn">同步到客户端</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>路径点列表</h2>
+      <div class="summary-grid">
+        <div class="metric"><div class="label">点数</div><div class="value" id="metricPoints">0</div></div>
+        <div class="metric"><div class="label">总长度</div><div class="value" id="metricLength">0 m</div></div>
+        <div class="metric"><div class="label">Min X / Max X</div><div class="value" id="metricX">-</div></div>
+        <div class="metric"><div class="label">Min Z / Max Z</div><div class="value" id="metricZ">-</div></div>
+        <div class="metric wide"><div class="label">当前道路</div><div class="value road" id="metricRoad">暂无</div></div>
+      </div>
+      <div id="routeInfo" class="route-info">点击一个点（列表或地图）查看该点相邻路段信息。</div>
+      <div id="pointList" class="point-list"></div>
+    </section>
+
+    <section class="panel" id="roadListPanel">
+      <h2>道路列表</h2>
+      <div class="elevation-layer-switch" id="elevationLayerSwitch">
+        <button data-elevation-layer="UNDERGROUND">地下</button>
+        <button class="active" data-elevation-layer="GROUND">地面</button>
+        <button data-elevation-layer="ELEVATED">高架</button>
+        <button data-elevation-layer="TUNNEL">隧道</button>
+        <button data-elevation-layer="RAMP">匝道</button>
+      </div>
+      <p class="hint">只显示并编辑当前图层的道路；其他图层仅作为灰色参照。</p>
+      <div class="road-filters" id="roadFilters" style="display:flex;gap:6px;margin-bottom:6px;">
+      <input id="filterY" type="text" placeholder="按 Y 值筛选：填 * 或留空=全部高度" style="flex:1 1 auto;min-width:0;" />
+      <button id="filterClear" class="ghost-btn" title="清除筛选" style="flex:0 0 auto;">清除</button>
+    </div>
+    <div id="roadList" class="road-list"></div>
+    </section>
+  </aside>
+
+  <main>
+    <div class="map-wrap">
+      <canvas id="mapCanvas"></canvas>
+
+      <!-- 道路元信息弹出面板 -->
+      <div id="metaPopover" class="floating meta-popover readonly" style="display:none;left:20px;top:20px">
+        <h3>道路元信息（双击道路名打开）</h3>
+        <button class="primary-btn" id="openCoreInfoBtn" style="width:100%;margin:0 0 10px 0">编辑核心信息</button>
+        <div id="metaInfoSummary">
+          <div class="row"><label>类型</label><span id="msType">-</span></div>
+          <div class="row"><label>名称</label><span id="msName">-</span></div>
+          <div class="row"><label>等级</label><span id="msLevel">-</span></div>
+          <div class="row"><label>长度</label><span id="msLength">-</span></div>
+          <div class="row"><label>车道数</label><span id="msLanes">-</span></div>
+          <div class="row"><label>宽度</label><span id="msWidth">-</span></div>
+          <div class="row"><label>限速</label><span id="msSpeed">-</span></div>
+          <div class="row"><label>方向</label><span id="msDir">-</span></div>
+          <div class="row"><label>是否闭环</label><span id="msClosed">-</span></div>
+          <div class="row"><label>节点数</label><span id="msNodes">-</span></div>
+          <div class="row"><label>道路ID</label><span id="msRoadId">-</span></div>
+          <div class="row"><label>标注字体</label><span id="msFont">-</span></div>
+        </div>
+        <div class="row" style="display:none"><label>道路名</label><input id="popRoadName" type="text" required aria-required="true"></div>
+        <!-- 数据载体：仅供脚本读写，界面不展示（展示由 #metaInfoSummary 负责） -->
+        <div id="metaEditSourceA" hidden>
+        <div class="row"><label>道路ID</label><input id="popRoadId" type="text"></div>
+        <div class="row"><label>等级</label>
+          <select id="popRoadLevel">
+            <option value="REGULAR_ROAD">一般道路</option>
+            <option value="STRATEGIC_ROUTE">主要干线</option>
+            <option value="HIGHWAY">高速公路</option>
+            <option value="EXPRESSWAY">快速公路</option>
+            <option value="LANE">小巷</option>
+          </select>
+        </div>
+        </div>
+        <!-- 与侧栏同一行的收费输入：同为流内行，出现时下方各行整体下移 -->
+        <div class="row" id="popRoadTollRow" style="display:none">
+          <label for="popRoadTollRate">高速费</label>
+          <div class="toll-row-body">
+            <input id="popRoadTollRate" type="number" min="0" step="0.1" placeholder="元 / 10 米">
+            <span class="toll-summary" id="popRoadTollSummary"></span>
+          </div>
+        </div>
+        <div id="metaEditSourceB" hidden>
+        <div class="row"><label>方向</label>
+          <select id="popRoadDirection">
+            <option value="RIGHT">RIGHT (右行)</option>
+            <option value="LEFT">LEFT (左行)</option>
+          </select>
+        </div>
+        <div class="row"><label>限速</label><input id="popRoadSpeed" type="number" min="1"></div>
+        <div class="row"><label>车道</label><input id="popRoadLanes" type="number" min="1" max="12"></div>
+        <div class="row"><label>总宽度（格）</label><input id="popRoadWidth" type="number" min="0.5" step="0.5"></div>
+        <div class="row"><label>单行道</label><input id="popRoadOneWay" type="checkbox"></div>
+        <div class="row" id="popRoadOneWayDirectionRow" style="display:none"><label>单行方向</label>
+          <select id="popRoadOneWayDirection">
+            <option value="FORWARD">首节点 → 末节点</option>
+            <option value="REVERSE">末节点 → 首节点</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:0"><label>标签字号</label><input id="popRoadFontSize" type="number" min="1" max="50" step="1"></div>
+        </div>
+      </div>
+
+      <!-- 浮动控件 -->
+      <div class="floating help-btn" id="helpBtn" title="帮助文档">📖</div>
+      <div class="floating layer-box" style="left:68px">
+        <label><input type="checkbox" id="layerBase" checked> 工作区底图</label>
+        <label><input type="checkbox" id="layerPath" checked> 编辑中的路径</label>
+        <label><input type="checkbox" id="layerBorders" checked> 行政边界</label>
+        <label><input type="checkbox" id="layerLabels" checked> 节点编号 (N)</label>
+      </div>
+      <div class="floating tool-box">
+        <button id="zoomIn" title="放大">+</button>
+        <button id="zoomOut" title="缩小">-</button>
+        <button id="fitBtn" title="全览路径">⊞</button>
+        <button id="resetView" title="重置视图">⟲</button>
+      </div>
+      <div class="floating info-pill">
+        <span id="coordText">MC 坐标: -</span>
+        <span id="zoomText">缩放: 1.00x</span>
+        <span class="strong" id="modeText2">创建模式：点击画布加点</span>
+      </div>
+
+      <!-- 区域编辑弹窗 -->
+      <div class="floating district-edit-popup" id="districtEditPopup" style="display:none">
+        <div class="dep-header">编辑区域</div>
+        <div class="dep-row"><label>名称</label><input id="depName" type="text"></div>
+        <div class="dep-type-row"><label>类型</label><select id="depType"><option value="city">城市</option><option value="district">城区</option><option value="toll">收费区</option></select></div>
+        <div class="dep-row" id="depTollInfoRow" style="display:none"><label>识别</label><div id="depTollInfo" style="font-size:11px;line-height:1.45;color:var(--muted)"></div></div>
+        <div class="dep-btns">
+          <button id="depSave" class="primary-btn">保存</button>
+          <button id="depDelete" class="danger-btn">删除</button>
+          <button id="depCancel" class="ghost-btn">取消</button>
+        </div>
+      </div>
+
+      <!-- 场所编辑弹窗 -->
+      <div class="floating merchant-edit-popup" id="merchantEditPopup" style="display:none">
+        <div class="mep-header">编辑场所</div>
+        <div class="mep-row"><label>名称</label><input id="mepName" type="text"></div>
+        <div class="mep-row"><label>类型</label><select id="mepType"></select></div>
+        <div class="mep-row"><label>所属单位</label><input id="mepOrg" type="text" placeholder="选填"></div>
+        <div class="mep-btns">
+          <button id="mepSave" class="primary-btn">保存</button>
+          <button id="mepCancel" class="ghost-btn">取消</button>
+        </div>
+      </div>
+
+      <!-- 建筑信息编辑弹窗 -->
+      <div class="floating building-edit-popup" id="buildingEditPopup" style="display:none">
+        <div class="bep-header">编辑建筑信息</div>
+        <div class="bep-row"><label>名称</label><input id="bepName" type="text"></div>
+        <div class="bep-row"><label>分类</label><select id="bepType"></select></div>
+        <div class="bep-row"><label>所属单位</label><input id="bepOrg" type="text" placeholder="如: 市政府、大学..."></div>
+        <div class="bep-row"><label>所属地区</label><input id="bepDistrict" type="text" readonly placeholder="自动检测城区/城市"></div>
+        <textarea id="bepNote" placeholder="备注信息..."></textarea>
+        <div class="bep-btns">
+          <button class="bep-save" id="bepSave">保存</button>
+          <button class="bep-cancel" id="bepCancel">取消</button>
+        </div>
+      </div>
+
+      <!-- 节点备注弹窗 -->
+      <div class="floating node-note-popup" id="nodeNotePopup" style="display:none">
+        <div class="nnp-road" id="nnpRoadInfo"></div>
+        <div class="nnp-row"><label>Y 高度</label><input id="nodeNoteY" type="number" step="1" style="width:80px"></div>
+        <textarea id="nodeNoteInput" placeholder="节点备注..."></textarea>
+        <div class="nnp-btns">
+          <button class="nnp-save" id="nodeNoteSave">保存</button>
+          <button class="nnp-cancel" id="nodeNoteCancel">取消</button>
+        </div>
+      </div>
+
+      <!-- 创建道路按钮 -->
+      <div class="floating create-road-btn" id="createRoadBtn" style="display:none">
+        <button id="createRoadAction">📌 用选中点创建道路</button>
+        <span id="selectCount" style="font-size:11px;color:var(--muted)">已选 0 个点</span>
+      </div>
+
+      <!-- 保存按钮 -->
+      <div class="floating settings-btn-float" id="settingsFloatBtn" title="设置">⚙</div>
+      <div class="floating save-btn-float" id="saveFloatBtn" title="保存">💾</div>
+
+      <!-- 道路工具栏 -->
+      <div class="floating bottom-toolbar" id="roadToolbar">
+        <button class="tool-btn switch-btn" id="switchToBuildingBtn" data-tip="切换到地标模式">🏢</button>
+        <button class="tool-btn active" data-mode="pan" data-tip="平移">🖐</button>
+        <button class="tool-btn" data-mode="create" data-tip="创建">➕</button>
+        <button class="tool-btn" data-mode="edit" data-tip="修改">✏</button>
+        <button class="tool-btn" data-mode="connect" data-tip="连接">🔗</button>
+        <button class="tool-btn" data-mode="split" data-tip="在节点处分割道路">✂</button>
+        <button class="tool-btn" data-mode="delete" data-tip="删除(节点/连线)">🗑</button>
+        <button class="tool-btn" data-mode="district" data-tip="选区">⬡</button>
+        <button class="tool-btn" data-mode="select" data-tip="选择">👆</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" id="undoBtn" data-tip="撤销">↶</button>
+        <button class="tool-btn danger" id="deleteAllBtn" data-tip="删除当前道路图层">✖</button>
+      </div>
+
+      <!-- 地标工具栏 -->
+      <div class="floating bottom-toolbar" id="buildingToolbar" style="display:none">
+        <button class="tool-btn switch-btn" id="switchToRoadBtn" data-tip="切换到道路模式">🛣</button>
+        <button class="tool-btn active" data-mode="pan" data-tip="平移">🖐</button>
+        <button class="tool-btn" data-mode="building-create" data-tip="创建建筑">🏗</button>
+        <button class="tool-btn" data-mode="building-merchant" data-tip="添加场所">📍</button>
+        <button class="tool-btn" data-mode="edit" data-tip="修改">✏</button>
+        <button class="tool-btn" data-mode="building-delete" data-tip="删除">🗑</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" id="buildingUndoBtn" data-tip="撤销">↶</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 右键上下文菜单 -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- 帮助文档覆盖层 -->
+<div class="help-overlay" id="helpOverlay">
+  <div class="help-panel">
+    <div class="help-toc" id="helpToc"></div>
+    <div class="help-content" id="helpContent"></div>
+  </div>
+</div>
+
+<!-- 设置菜单 -->
+<div class="settings-overlay" id="settingsOverlay" style="display:none">
+  <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-modal-header">
+      <span id="settingsTitle">⚙ 设置</span>
+      <button class="settings-modal-close" id="settingsModalClose" aria-label="关闭设置">×</button>
+    </div>
+    <div class="settings-modal-layout">
+      <nav class="settings-categories" aria-label="设置分类">
+        <button class="settings-category active" data-settings-category="general">通用</button>
+        <button class="settings-category" data-settings-category="art">美术</button>
+        <button class="settings-category admin-only" data-settings-category="audit">日志</button>
+      </nav>
+      <div class="settings-content">
+        <section class="settings-section active" data-settings-section="general">
+          <div id="accountSettings"></div>
+        </section>
+        <section class="settings-section admin-only" data-settings-section="audit">
+          <div class="audit-heading"><strong>操作日志</strong><button id="refreshAuditBtn" class="ghost-btn">刷新</button></div>
+          <div id="auditLog" class="audit-log"></div>
+        </section>
+        <section class="settings-section" data-settings-section="art">
+          <label class="settings-option" for="showPlayerPositionSetting">
+            <span><strong>显示玩家位置</strong><small>在地图上显示绿色方向三角形</small></span>
+            <input id="showPlayerPositionSetting" type="checkbox" checked>
+          </label>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 存档管理模态窗口 -->
+<div class="save-overlay" id="saveOverlay" style="display:none">
+  <div class="save-modal">
+    <div class="save-modal-header">
+      <span>💾 存档管理</span>
+      <button class="save-modal-close" id="saveModalClose">×</button>
+    </div>
+    <div class="save-modal-layout">
+      <aside class="approval-pane admin-only" id="approvalSettings"></aside>
+      <div class="save-modal-body" id="saveModalBody"></div>
+    </div>
+    <div class="save-modal-footer">
+      <button class="ghost-btn" id="importSaveFile">📥 导入文件</button>
+      <button class="primary-btn" id="saveNewSlot">上传存档</button>
+      <input type="file" id="importSaveInput" class="hidden-input" accept="application/json,.json">
+    </div>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-brand"><div class="auth-logo">△</div><div><h2>PathTracing</h2><p>道路编辑与导航管理</p></div></div>
+    <p class="auth-forum-note">正式账户统一由论坛管理，不再提供本地账户注册或密码登录。</p>
+    <div id="authError"></div>
+    <div class="auth-actions"><button id="authForumLogin" class="primary-btn" disabled title="部署到公网服务器并配置 OAuth2 后自动启用">使用论坛账号登录（待部署）</button></div>
+    <button id="authSkip" class="auth-skip">跳过（测试）</button>
+  </div>
+</div>
+
+<script>
+// 前置兜底：经典的"点了没反应"几乎都是脚本在顶层就中断了，或者模块压根没加载成功。
+// 模块一旦加载/链接失败，模块内部的代码一行都不会执行，所以这个捕获必须放在模块之前。
+(function () {
+  function show(text) {
+    var box = document.getElementById("authError");
+    if (!box) return;
+    box.textContent = box.textContent ? box.textContent + "\n" + text : text;
+  }
+  window.addEventListener("error", function (event) {
+    var msg = event && event.message;
+    // 用捕获阶段：模块/资源加载失败的事件不会冒泡，普通监听会漏掉
+    if (!msg && event && event.target && event.target.src) {
+      msg = "资源加载失败：" + event.target.src;
+    }
+    if (msg) {
+      show("脚本错误：" + msg + (event.lineno ? "（行 " + event.lineno + "）" : ""));
+    }
+  }, true);
+  window.addEventListener("unhandledrejection", function (event) {
+    var reason = event && event.reason;
+    show("未处理的异步错误：" + ((reason && (reason.message || reason)) || "unknown"));
+  });
+  // 模块跑完所有顶层语句后会置位；没置位就说明编辑器脚本根本没启动
+  window.__pmcEditorStarted = false;
+  setTimeout(function () {
+    if (window.__pmcEditorStarted) return;
+    show("编辑器脚本未能启动（模块加载失败或未加载）。请确认通过当前页面地址打开本页面，并按 Ctrl+F5 强制刷新。");
+  }, 4000);
+})();
+</script>
+<script type="module" src="path-editor.js"></script>
+<style>
+  .confirm-overlay,.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .confirm-overlay[hidden],.modal-overlay[hidden]{display:none}
+  .confirm-card,.modal-card{background:#fff;border-radius:12px;padding:20px 22px;min-width:320px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+  .confirm-card h3,.modal-card h3{margin:0 0 10px;font-size:15px;color:var(--ink)}
+  .confirm-message{margin:0 0 8px;font-size:13px;color:var(--ink)}
+  .confirm-danger{margin:0 0 14px;font-size:13px;font-weight:700;color:var(--danger)}
+  .confirm-actions,.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+  .btn-danger{background:var(--danger);color:#fff;border:none;border-radius:8px;min-width:96px;min-height:38px;font-weight:700;cursor:pointer}
+  .btn-ghost{background:#f1f3f6;color:var(--ink);border:1px solid #d9dde3;border-radius:8px;min-width:80px;min-height:38px;cursor:pointer}
+  .plane-y{position:fixed;bottom:70px;right:76px;display:flex;align-items:center;gap:6px;z-index:1200}
+  .plane-y-btn{width:38px;height:38px;border-radius:8px;border:1px solid #d9dde3;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
+  .plane-y-value{min-width:44px;text-align:center;font-weight:700;font-size:13px;color:var(--ink)}
+  .slot-ignored{border-left:3px solid var(--danger);background:rgba(236,91,86,.06)}
+  .detail-row{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #eceff3;font-size:13px}
+  .detail-label{min-width:84px;color:var(--muted)}
+  .detail-value{flex:1;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
+  .modal-card label{display:block;margin:8px 0;font-size:13px;color:var(--ink)}
+  .modal-card input,.modal-card select{display:block;width:100%;margin-top:4px;min-height:34px;border:1px solid #d9dde3;border-radius:8px;padding:0 8px}
+  .modal-card button[disabled]{opacity:.45;cursor:not-allowed}
+  .core-info-card{width:min(600px,94vw);max-height:80vh;display:flex;flex-direction:column}
+  .core-info-card h3{flex:0 0 auto}
+  .core-info-body{flex:1 1 auto;overflow-y:auto;padding-right:6px;min-height:180px}
+  .core-info-body .row{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+  .core-info-body .row label{color:var(--muted);font-size:13px}
+  .core-info-body .row input,.core-info-body .row select{min-height:34px;border:1px solid #d9dde3;border-radius:8px;padding:0 8px;width:100%}
+  .core-info-body .row.readonly input{background:#f1f3f6;color:var(--muted);border-style:dashed}
+  .core-info-body .row.readonly label::after{content:"（只读）";font-size:11px;color:#9aa6b5}
+  /* 元信息弹窗只读：控件变为纯文本展示，不可交互 */
+  .meta-popover.readonly input,.meta-popover.readonly select{pointer-events:none;background:transparent;border-color:transparent;color:var(--ink);padding:0;appearance:none;-webkit-appearance:none}
+  .meta-popover.readonly h3::after{content:"（只读）";font-size:12px;color:#9aa6b5;font-weight:400}
+</style>
+<div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-modal="true" hidden>
+  <div class="confirm-card">
+    <h3 id="confirmTitle">确认操作</h3>
+    <p class="confirm-message" id="confirmMessage"></p>
+    <p class="confirm-danger" id="confirmWarning" hidden></p>
+    <div class="confirm-actions">
+      <button class="btn-danger" id="confirmOk">确认删除</button>
+      <button class="btn-ghost" id="confirmCancel">取消</button>
+    </div>
+  </div>
+</div>
+<div class="plane-y" id="planeYControl">
+  <button class="plane-y-btn" data-step="-5" title="外层 ±5">-5</button>
+  <button class="plane-y-btn" data-step="-1" title="内层 ±1">-1</button>
+  <span class="plane-y-value" id="planeYValue">64</span>
+  <button class="plane-y-btn" data-step="1" title="内层 ±1">+1</button>
+  <button class="plane-y-btn" data-step="5" title="外层 ±5">+5</button>
+</div>
+<div class="modal-overlay" id="createRoadDialog" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card">
+    <h3>创建道路</h3>
+    <label>名称<input id="createRoadName" maxlength="40" placeholder="必填"></label>
+    <label>类型
+      <select id="createRoadType">
+        <option value="TUNNEL">隧道</option>
+        <option value="UNDERGROUND">地下</option>
+        <option value="GROUND" selected>地面</option>
+        <option value="ELEVATED">高架</option>
+        <option value="RAMP">匝道</option>
+      </select>
+    </label>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="createRoadCancel">取消</button>
+      <button class="btn-danger" id="createRoadSubmit" disabled>创建</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="coreInfoDialog" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card core-info-card">
+    <h3>编辑核心信息</h3>
+    <div id="coreInfoDetail" class="core-info-body"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="coreInfoClose">取消</button>
+      <button class="primary-btn" id="coreInfoSave">保存</button>
+    </div>
+  </div>
+</div>
+  <script type="module" src="path-editor-topology.js"></script>
+</body>
+</html>

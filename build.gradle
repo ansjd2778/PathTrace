@@ -1,0 +1,114 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+// 产物名：pathtrace-<version>.jar（与展示名“路迹 PathTrace”对齐；模组 id 仍是 path-tracing）
+base {
+	archivesName = "pathtrace"
+}
+
+repositories {
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+	withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Development-only optional compatibility target. Packaged builds do not bundle MTR.
+	modRuntimeOnly files(fileTree("run/mods") { include "MTR-*.jar" })
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}
+
+// ==================== 前端引用自检（构建期） ====================
+// 起因：pmcms-demo.js 改名后 path-editor.js 的 import 未同步，构建正常但页面在浏览器里整图加载失败。
+// 覆盖四类引用：from "./x"、import "./x"、<script src="./x">、<link href="./x">。
+
+def resolveWebRef = { String baseFile, String ref ->
+	def parts = []
+	def dir = baseFile.contains('/') ? baseFile.substring(0, baseFile.lastIndexOf('/') + 1) : ''
+	(dir + ref).split('/').each { p ->
+		if (!p || p == '.') return
+		if (p == '..') { if (!parts.isEmpty()) parts.remove(parts.size() - 1) }
+		else parts << p
+	}
+	parts.join('/')
+}
+
+tasks.register("checkWebAssets") {
+	group = "verification"
+	description = "校验 webroot 内前端相对引用的目标文件是否存在"
+	def webroot = file("src/main/resources/webroot")
+	inputs.dir(webroot)
+	outputs.upToDateWhen { false }
+	doLast {
+		def problems = []
+		webroot.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+			if (!(f.name.endsWith(".js") || f.name.endsWith(".html"))) return
+			def rel = webroot.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+			int lineNo = 0
+			f.eachLine("UTF-8") { line ->
+				lineNo++
+				def m = line =~ /(?:from|import)\s+["'](\.\.?\/[^"']+?)(?:\?[^"']*)?["']|<(?:script|link)[^>]*?(?:src|href)\s*=\s*["'](\.\.?\/[^"']+?)(?:\?[^"']*)?["']/
+				while (m.find()) {
+					def ref = m.group(1) ?: m.group(2)
+					def target = resolveWebRef(rel, ref)
+					if (!new File(webroot, target).exists()) {
+						problems << "${rel}:${lineNo} → ${ref}".toString()
+					}
+				}
+			}
+		}
+		if (!problems.isEmpty()) {
+			throw new GradleException("前端引用缺失 " + problems.size() + " 处（目标文件不存在）:\n  "
+				+ problems.join("\n  "))
+		}
+	}
+}
+
+processResources.dependsOn checkWebAssets
