@@ -1,16 +1,168 @@
 # PathTrace
 
-## Architecture
+> **本 README 由 AI 编写**（模型根据仓库实际代码、构建配置与测试生成，非人工逐字撰写）。
 
-The current authentication, web editor and save storage are local-only development implementations.
-The production server/client boundary and LAN-world detection rules are documented in
-[`docs/server-architecture.md`](docs/server-architecture.md). New networked features must follow
-that document and must not treat the local development web server as the production authority.
+Fabric 1.18.2 客户端模组「路迹 PathTrace」：**路网数据编辑 + 三维拓扑识别 + 导航 HUD**。
+当前版本 `2.0.0-it.37`（内部测试版，行为可能随版本变化）。
 
-## Setup
+---
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## 功能概览
 
-## License
+### 一、路网编辑器（Web UI）
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+模组在本地启动 HTTP 服务（默认端口 **38471**），浏览器访问：
+
+```
+http://127.0.0.1:38471/path-editor.html
+```
+
+| 能力 | 说明 |
+|---|---|
+| 工具 | 平移 🖐 / 创建 ➕ / 修改 ✏ / 连接 🔗 / 分割 ✂ / 删除 🗑 / 选区 ⬡ / 选择 👆 |
+| 图层 | 5 个高度层：地下 / 地面 / 高架 / 隧道 / 匝道（道路属性，非高度自动推断） |
+| 筛选 | 左侧「按 Y 值筛选」控制**显示范围**（`*` 或留空 = 全部高度） |
+| 核心信息 | 道路类型、名称、等级、车道数、限速、单行、标注字号 |
+| 保存槽 | 本地 `save_slots/*.json`，支持自动保存与签名校验 |
+| 撤销 | `Ctrl+Z`（含批量导入的整批撤回） |
+
+### 二、三维拓扑识别
+
+| 能力 | 说明 |
+|---|---|
+| 选区 | **拓扑权杖**（`path-tracing:topology_wand`）：左/右键点两个角，再敲一次创建；`Shift+点击` 撤回角点或删除选区 |
+| 扫描 | 按 **区块增量 + section 粒度** 扫描，`maybeHas` 位图剪枝，**不强制加载区块** |
+| 完整性 | 未加载区块跳过并在网格中标记，玩家走近后自动补齐；全部完成才发布拓扑 |
+| 结构 | 6 邻域建边 → 排序二分替代哈希表 → CSR 邻接 → BFS 连通分量 |
+| 渲染 | Three.js 实例化立方体、左键拖拽旋转、双击聚焦；浅色主题 |
+| 打标 | 创建/删除选点、撤销（`Ctrl+Z`）、列表定位、三维编号（N1/N2…）、导入编辑器 |
+| HUD | 右上角小地图可切换为**区块网格**：绿=已完成 / 橙=待扫描 / 红=未加载 / 黑=范围外，含玩家位置高亮 |
+
+### 三、导航 HUD
+
+- 右上角路径点小地图（`ScanMapHudRenderer`）
+- 导航路线绘制与提示（`NavHudRenderer`）
+- 存档同步状态提示（`SaveSync`）
+
+---
+
+## 技术栈
+
+| 项目 | 版本 |
+|---|---|
+| Minecraft | 1.18.2 |
+| Fabric Loader | 0.14.24 |
+| Fabric API | 0.77.0+1.18.2 |
+| Loom | 1.17.16 |
+| Gradle | 9.x（wrapper） |
+| **JDK** | **17（必须）** |
+| Three.js | 0.149.0（本地 vendored） |
+
+---
+
+## 构建
+
+```bash
+# JDK 17 必须
+./gradlew build
+
+# 产物
+build/libs/pathtrace-2.0.0-it.37.jar
+```
+
+构建过程会执行 `checkWebAssets` 任务，校验 `webroot` 内所有 `import` / `<script src>` / `<link href>` 引用是否存在，缺失则构建失败。
+
+## 安装
+
+1. 复制 jar 到 `.minecraft/mods/`（或对应整合包实例的 `mods/`）
+2. **确保 mods 目录内只有一个 PathTrace 的 jar**（同 mod id 多版本共存会导致加载不确定）
+3. 启动游戏，进入世界后浏览器打开 `http://127.0.0.1:38471/path-editor.html`
+
+---
+
+## 版本规则
+
+```
+<主>.<次>.<修订>-<阶段>.<序号>
+```
+
+| 段 | 含义 |
+|---|---|
+| 主 | 大范围重构/架构换代 +1（第 2 代 = 首次大范围重构） |
+| 次 | 功能批次 +1 |
+| 修订 | 缺陷修复 +1 |
+| 阶段 | `it`（内部测试）→ `bt`（封闭测试）→ `rc`（候选发布）→ 无后缀（正式） |
+| 序号 | 同阶段内递增，进入下一阶段归 1 |
+
+例：`2.0.0-it.37` = 第 2 代架构、第 0 功能批次、内部测试第 37 次构建。
+
+---
+
+## 提交信息规范
+
+```
+<类型>(<范围>): <简述>
+```
+
+| 类型 | 用途 |
+|---|---|
+| `feat` | 新功能 |
+| `fix` | 缺陷修复 |
+| `refactor` | 重构（不改变外部行为） |
+| `perf` | 性能优化 |
+| `test` | 测试相关 |
+| `docs` | 文档 |
+| `build` | 构建/依赖 |
+| `chore` | 杂项 |
+
+**范围**示例：`editor` / `topology` / `hud` / `web` / `build`。
+
+示例：
+
+```
+feat(topology): 区块网格增加玩家位置高亮
+fix(editor): 按 Y 值筛选对孤立节点不生效
+perf(topology): 建图改用打包坐标 + CSR，内存降低 90%
+```
+
+---
+
+## 测试
+
+```bash
+# 全量源级测试（38 个文件）
+node src/test/js/<name>.test.cjs
+```
+
+测试为**源码级断言 + 算法等价重实现**，不依赖运行中的游戏。运行期行为仍需进游戏验证。
+
+---
+
+## 目录结构
+
+```
+src/main/java/path/tracing/          模组主体
+  ├─ client/                         Web 服务、HUD、导航、同步
+  ├─ topology/                       三维拓扑（扫描/建图/HTTP/权杖/配置）
+  └─ scan/                           世界扫描（服务端数据，远程服下不生效）
+src/main/resources/webroot/          网页前端（HTML/JS/CSS + vendor/three.min.js）
+src/test/js/                         源级测试
+releases/manifest.txt                交付版本账本
+```
+
+---
+
+## 已知限制
+
+| 限制 | 说明 |
+|---|---|
+| 远程服务器 | 拓扑扫描只能读**客户端已加载区块**；未加载部分需玩家走近补齐 |
+| 顶点上限 | 单次扫描 30 万顶点熔断（防建图阶段 OOM） |
+| 道路类型 | **不自动推断**，由用户手动设置；高度只影响显示分层，不改写类型 |
+| 服务端命令 | `/toposelect`、`/toposcan` 仅在单人/自建服可用；远程服请用权杖 + 网页按钮 |
+
+---
+
+## 许可
+
+见 [LICENSE](LICENSE)。
