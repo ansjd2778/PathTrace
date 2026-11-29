@@ -62,6 +62,11 @@ http://127.0.0.1:38471/path-editor.html
 
 ## 构建
 
+> **JDK 17 必须**。仓库不提交本机 JDK 路径；若 Gradle 报 `No matching toolchain`，
+> 请在你自己的 `~/.gradle/gradle.properties` 中加入
+> `org.gradle.java.installations.paths=<你的JDK17绝对路径>`。
+
+
 ```bash
 # JDK 17 必须
 ./gradlew build
