@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T13:46:35Z",
-  "updated_at": "2026-11-20T05:25:52Z",
+  "updated_at": "2026-11-29T05:32:50Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -11,15 +11,21 @@
     },
     ".github/workflows/build.yml": {
       "role": "index",
-      "sha256": "c9c0cca5caad7e184f7f02988d87794b7942ddc01c652090326b9585c45b8b8c",
+      "sha256": "78c84890e39af301fff7880e1d79e04fc6b8c5ace3def88a33d1103eea0e61fb",
       "size": 912,
-      "normalized_sha256": "c9c0cca5caad7e184f7f02988d87794b7942ddc01c652090326b9585c45b8b8c"
+      "normalized_sha256": "78c84890e39af301fff7880e1d79e04fc6b8c5ace3def88a33d1103eea0e61fb"
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "233936131b46001e47f8b6e4fbdff6cc5b51db36bd64cde25682daa9338d05b2",
+      "sha256": "f3e16760c7d3b9510954cad0e100ba4fe9e6e7b8a158efaf37889e85d4f41f22",
+      "size": 752,
+      "normalized_sha256": "f3e16760c7d3b9510954cad0e100ba4fe9e6e7b8a158efaf37889e85d4f41f22"
+    },
+    ".gitmessage": {
+      "role": "index",
+      "sha256": "99257c2d5095206889114584adb23b49602603f073e8ab306e07bf7dc3cda4c9",
       "size": 252,
-      "normalized_sha256": "233936131b46001e47f8b6e4fbdff6cc5b51db36bd64cde25682daa9338d05b2"
+      "normalized_sha256": "99257c2d5095206889114584adb23b49602603f073e8ab306e07bf7dc3cda4c9"
     },
     "AGENTS.md": {
       "role": "index",
@@ -35,9 +41,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "4ac508644429782f4ee1185d04cbfb9b8c59ccc90dacd4255f616a62d6b70480",
-      "size": 740,
-      "normalized_sha256": "4ac508644429782f4ee1185d04cbfb9b8c59ccc90dacd4255f616a62d6b70480"
+      "sha256": "33ffc71a8657f45882127bd95dae05db4e249b3c8322b12bfc7576797b89b4e2",
+      "size": 5861,
+      "normalized_sha256": "33ffc71a8657f45882127bd95dae05db4e249b3c8322b12bfc7576797b89b4e2"
     },
     "REQUIREMENTS_BASELINE.md": {
       "role": "index",
@@ -47,9 +53,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "0734bb3adc07160ab5ed0233938bf20218f85602c9579cae52fc841719682f66",
-      "size": 51342,
-      "normalized_sha256": "0734bb3adc07160ab5ed0233938bf20218f85602c9579cae52fc841719682f66"
+      "sha256": "c32ed27c9d1d3a4ab8731258699aaf17b29d3f5f4594c966521942692ab9391d",
+      "size": 59370,
+      "normalized_sha256": "c32ed27c9d1d3a4ab8731258699aaf17b29d3f5f4594c966521942692ab9391d"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -83,9 +89,9 @@
     },
     "gradle.properties": {
       "role": "index",
-      "sha256": "c4c228c71adcc66c8b81ae00b13be021c7a504d5ed5c76fbaf215266f3986a4b",
-      "size": 1189,
-      "normalized_sha256": "c4c228c71adcc66c8b81ae00b13be021c7a504d5ed5c76fbaf215266f3986a4b"
+      "sha256": "53ec7ac32e10d3801b77105a431d52bc7e9b9a1b021b5e120c16facabe14c6dd",
+      "size": 1190,
+      "normalized_sha256": "53ec7ac32e10d3801b77105a431d52bc7e9b9a1b021b5e120c16facabe14c6dd"
     },
     "gradle/wrapper/gradle-wrapper.jar": {
       "role": "index",
@@ -122,9 +128,9 @@
     },
     "releases/manifest.txt": {
       "role": "index",
-      "sha256": "4846f5198c418a5b28f696ce5fdd4fb48a380b7d9596a74c6f6e80d0a8769f26",
-      "size": 1999,
-      "normalized_sha256": "e0f9192cc97f10aeaf93d1be7f3ca01adcc87daae713a230ef8c46af42b96452"
+      "sha256": "ce9682783bf49fe6ef668f809e9e9c077665e88ff9466e8d402b318fd1ef4af1",
+      "size": 7519,
+      "normalized_sha256": "7d8575ae05035377e7a2e3f33df1451127531f9d5a2518efec77ad578e7b758e"
     },
     "releases/path-tracing-1.7.8-20261005-010259-sources.jar": {
       "role": "index",
@@ -235,15 +241,15 @@
     },
     "src/main/java/path/tracing/ModItems.java": {
       "role": "index",
-      "sha256": "a071c5f3abbb54cd874126c297cab1b09676d38cea89f677e885265e19c66aed",
-      "size": 722,
-      "normalized_sha256": "a071c5f3abbb54cd874126c297cab1b09676d38cea89f677e885265e19c66aed"
+      "sha256": "689aed8ca0817dbf7ce51fc03df8f33278b4fdfe3ec923526d51e5051174a1a5",
+      "size": 1040,
+      "normalized_sha256": "afe79493dff56ee492e6ca0a140b04225354a40956bcb861486aed9dd8552e15"
     },
     "src/main/java/path/tracing/PathTracing.java": {
       "role": "index",
-      "sha256": "b6e3a3617a04171ca7a14902f1b3df413236b290e75f27297975e09c71df9698",
-      "size": 690,
-      "normalized_sha256": "b6e3a3617a04171ca7a14902f1b3df413236b290e75f27297975e09c71df9698"
+      "sha256": "8f8021ebacc3cd5fdeef7ed00bf80c0604f04fd85c37a10fc6ab8e5cbce165bc",
+      "size": 785,
+      "normalized_sha256": "6e7b39e71b52c266e140bbf9e7154f4eea6c274ba25e77582a6f01ffeef840b2"
     },
     "src/main/java/path/tracing/PathTracingDataGenerator.java": {
       "role": "index",
@@ -301,9 +307,9 @@
     },
     "src/main/java/path/tracing/client/NavHudRenderer.java": {
       "role": "index",
-      "sha256": "8d5c401989b811a2c69a607727f1ebe89dec72596d95dd75d3853170498b3fb5",
-      "size": 98080,
-      "normalized_sha256": "8d5c401989b811a2c69a607727f1ebe89dec72596d95dd75d3853170498b3fb5"
+      "sha256": "cbd880109a54ff805dfcd2aeed1adb00644e1f31cf8d7ae4b51b6a7cb3420db6",
+      "size": 98266,
+      "normalized_sha256": "cbd880109a54ff805dfcd2aeed1adb00644e1f31cf8d7ae4b51b6a7cb3420db6"
     },
     "src/main/java/path/tracing/client/NavRouteData.java": {
       "role": "index",
@@ -319,9 +325,9 @@
     },
     "src/main/java/path/tracing/client/PathTracingWebServer.java": {
       "role": "index",
-      "sha256": "c45ac5476c82cc41fb0b72d42b78d98f39dfe2baba32515b30a92b1104cd1a7e",
-      "size": 97512,
-      "normalized_sha256": "4a3bde2c3da4392d7c4f3b15880f50cb82bf07392d807cad084687036550fc89"
+      "sha256": "5fba56b56f85265f5d8baa72dd621926778c21b879e54a9e96937c20b009b481",
+      "size": 98583,
+      "normalized_sha256": "19c640d490952235c73f312706c69ed33d60f06fbb6620ce908f165fcf972ede"
     },
     "src/main/java/path/tracing/client/RoadDataLoader.java": {
       "role": "index",
@@ -331,15 +337,15 @@
     },
     "src/main/java/path/tracing/client/SaveSync.java": {
       "role": "index",
-      "sha256": "ecade93310016009b64cc61319f536d3495f01ed99cf1d330356df05e1df7e77",
-      "size": 14574,
-      "normalized_sha256": "ecade93310016009b64cc61319f536d3495f01ed99cf1d330356df05e1df7e77"
+      "sha256": "05da3d699076083410e71b67cb19e13772e954ea69972431503b84a9aec61d59",
+      "size": 16004,
+      "normalized_sha256": "05da3d699076083410e71b67cb19e13772e954ea69972431503b84a9aec61d59"
     },
     "src/main/java/path/tracing/client/ScanMapHudRenderer.java": {
       "role": "index",
-      "sha256": "cac0317f9db6aa3d5697cc31e87e632ef3055f1ce93b842b5be827f90efb79c1",
-      "size": 13554,
-      "normalized_sha256": "19eb26c3da9f48eaf9ec1004e76444419a454a3a80cff45315839b4ab717e4f9"
+      "sha256": "e4a832eb6aeff87b05b02058f3d165fef64c00e36bfe613b661005bf7ff8d9ce",
+      "size": 19640,
+      "normalized_sha256": "28dc61218aed216272ea0468552145115bb0fa1bbcedc15115e800d488e9765f"
     },
     "src/main/java/path/tracing/client/TollBoothTracker.java": {
       "role": "index",
@@ -383,16 +389,76 @@
       "size": 5740,
       "normalized_sha256": "eab70f830f70e8b6f54d54449a8a8e84ac61f003c436856a3b815b36122be62f"
     },
+    "src/main/java/path/tracing/topology/TopologyBuilder.java": {
+      "role": "index",
+      "sha256": "4705328b8ee174c3392ce262ddab7b33055b469812160095998ff055392a2219",
+      "size": 4398,
+      "normalized_sha256": "4705328b8ee174c3392ce262ddab7b33055b469812160095998ff055392a2219"
+    },
+    "src/main/java/path/tracing/topology/TopologyClientData.java": {
+      "role": "index",
+      "sha256": "0fcdc9cb3ccbce4ed3a185204c4b095eb959d612971119b2d50cfa78c6494b8e",
+      "size": 5929,
+      "normalized_sha256": "56cbe19836684dc5077f7f06ac1bef542841c40d721a19505f432f96224df79f"
+    },
+    "src/main/java/path/tracing/topology/TopologyCommand.java": {
+      "role": "index",
+      "sha256": "6d558a35e70852ab17d3945106d8fc59df3e707cad1a85e0ad0f1ff0fc4027a4",
+      "size": 9107,
+      "normalized_sha256": "6d558a35e70852ab17d3945106d8fc59df3e707cad1a85e0ad0f1ff0fc4027a4"
+    },
+    "src/main/java/path/tracing/topology/TopologyHttp.java": {
+      "role": "index",
+      "sha256": "078efeb3c3f9d6e9aebdc012c92725bd0201f14122e23f7c4f672012170251ae",
+      "size": 23808,
+      "normalized_sha256": "91d25120f120952fe88c464ff02722d99fdd429bf5a184fc5cecbdbf0fdb5b18"
+    },
+    "src/main/java/path/tracing/topology/TopologyResult.java": {
+      "role": "index",
+      "sha256": "07376c3b5a4bf5eae470cf8943e8aa0b39831f98970ca65a5ac9d6089b5fa793",
+      "size": 4503,
+      "normalized_sha256": "07376c3b5a4bf5eae470cf8943e8aa0b39831f98970ca65a5ac9d6089b5fa793"
+    },
+    "src/main/java/path/tracing/topology/TopologySavedData.java": {
+      "role": "index",
+      "sha256": "253635ca332a933e537c5b0ae81df576b00632f84b69082e281c5c4dfdde2f92",
+      "size": 5890,
+      "normalized_sha256": "253635ca332a933e537c5b0ae81df576b00632f84b69082e281c5c4dfdde2f92"
+    },
+    "src/main/java/path/tracing/topology/TopologyScanManager.java": {
+      "role": "index",
+      "sha256": "11aa8461cd2b5233a0f66a26fa149ada8b994bb3ccf85dc69964ce7a1b7beaa0",
+      "size": 24458,
+      "normalized_sha256": "289c374dae3d1acf3b8bb619494bef9106f4fc9f41aa187234d945c07b415093"
+    },
+    "src/main/java/path/tracing/topology/TopologySettings.java": {
+      "role": "index",
+      "sha256": "684e3f54f19be3afc0387f446a338f61db70114c646d90403a878ccaecee62f1",
+      "size": 3314,
+      "normalized_sha256": "76d1da2df112a14ac75e07ea412d9df5696a289f56543bed6e03ec3316a43b43"
+    },
+    "src/main/java/path/tracing/topology/TopologyWand.java": {
+      "role": "index",
+      "sha256": "2d4c6ab768ec78ed537656e880698ab9e1193e2e5133137857129bfa36240790",
+      "size": 4981,
+      "normalized_sha256": "4ba476d6bd60c46f4c2c1e21d19da9ac435af9ed22807d27a4bb61efb8376fa9"
+    },
     "src/main/resources/assets/path-tracing/icon.png": {
       "role": "index",
       "sha256": "c22355359180514af0b9b0723b19e9430f9cc5a62985a1ba8c789428286277d9",
       "size": 4818
     },
+    "src/main/resources/assets/path-tracing/lang/en_us.json": {
+      "role": "index",
+      "sha256": "7150e5bb5ea51a4d90907174a1da2eb1b07d7e09d2a852840c5436943e662989",
+      "size": 54,
+      "normalized_sha256": "7150e5bb5ea51a4d90907174a1da2eb1b07d7e09d2a852840c5436943e662989"
+    },
     "src/main/resources/assets/path-tracing/lang/zh_cn.json": {
       "role": "index",
-      "sha256": "314be5d100a2c589bb011cfaaf9c3ccdc448d9a987862494c8d011b2d2ba4675",
-      "size": 900,
-      "normalized_sha256": "f86bb828e382444a3816998652cb7b946b8593d4385268571183a11c5c697b26"
+      "sha256": "26c97c37621533824ebe5378ade27d4b5443da46b4b6d196b17d1a135c89212f",
+      "size": 948,
+      "normalized_sha256": "3d48918ee88ac08c54b829d1a5ce929b79bb567eae593fdd66e2359588e2ad29"
     },
     "src/main/resources/assets/path-tracing/models/item/path_point_pen.json": {
       "role": "index",
@@ -406,11 +472,17 @@
       "size": 89,
       "normalized_sha256": "afd373dd4d09250b5315d4867c9358eb2f7a2aab4fca4c83ccd6c241482f2dd4"
     },
+    "src/main/resources/assets/path-tracing/models/item/topology_wand.json": {
+      "role": "index",
+      "sha256": "375c11760231b70ac5310e1ffaf8d7fb18fba074602b4c99d9ac1f36344d34c4",
+      "size": 90,
+      "normalized_sha256": "375c11760231b70ac5310e1ffaf8d7fb18fba074602b4c99d9ac1f36344d34c4"
+    },
     "src/main/resources/fabric.mod.json": {
       "role": "index",
-      "sha256": "23eeeeb4b324b34205872f1448e1ab4b347aceed7ec149b09e486a5b7260a721",
-      "size": 1025,
-      "normalized_sha256": "23eeeeb4b324b34205872f1448e1ab4b347aceed7ec149b09e486a5b7260a721"
+      "sha256": "24880874985175fa0f4953340048297993cb221ba4aad0f1d90767c42b7534af",
+      "size": 1034,
+      "normalized_sha256": "24880874985175fa0f4953340048297993cb221ba4aad0f1d90767c42b7534af"
     },
     "src/main/resources/path-tracing.mixins.json": {
       "role": "index",
@@ -622,6 +694,12 @@
       "size": 51971,
       "normalized_sha256": "4e102d2c3fa390a0748424a38876e2ceb4b293fa339b24403069f1c57691e537"
     },
+    "src/main/resources/webroot/path-editor-topology.js": {
+      "role": "index",
+      "sha256": "b13427c6336f90ec4a78acbbd21284bad0209b8270b7ac9ad8ba4ecbbc22a0ac",
+      "size": 34099,
+      "normalized_sha256": "edf7da45ded4753cbe4e57d328243637ce720f48368d346a6ea07507bcc3934d"
+    },
     "src/main/resources/webroot/path-editor.css": {
       "role": "index",
       "sha256": "81c91bc6185fc727327dff90b3ee09cf7b6fb1655a73340797f5868303aad39e",
@@ -630,15 +708,15 @@
     },
     "src/main/resources/webroot/path-editor.html": {
       "role": "index",
-      "sha256": "4ad42c2971cca17def1b39d59dbeecf40034e564e8870d4c1abb4e35d48a4d6a",
-      "size": 26720,
-      "normalized_sha256": "4ad42c2971cca17def1b39d59dbeecf40034e564e8870d4c1abb4e35d48a4d6a"
+      "sha256": "5f12286a8ca1adfe7e6566ee2536b03964488ff7e155757179054c6f52981efd",
+      "size": 27260,
+      "normalized_sha256": "91d9f03eb5820e3e9d92f0803dcb99844035463fc6dcdd6ff528871fccc3e4ac"
     },
     "src/main/resources/webroot/path-editor.js": {
       "role": "index",
-      "sha256": "78d97425dc9ff4c3884acaf5031dd8cb2bf510af1609c0352eb24b683036ee12",
-      "size": 210837,
-      "normalized_sha256": "78d97425dc9ff4c3884acaf5031dd8cb2bf510af1609c0352eb24b683036ee12"
+      "sha256": "dd9766364768c3793f566e3397027493112dc5940502c4b26b327e71bd8191a4",
+      "size": 216986,
+      "normalized_sha256": "dd9766364768c3793f566e3397027493112dc5940502c4b26b327e71bd8191a4"
     },
     "src/main/resources/webroot/pmcms-demo.js": {
       "role": "index",
@@ -652,17 +730,23 @@
       "size": 5599,
       "normalized_sha256": "80be904855d87871b68f1bef873d5f9e7ceb9291d925dc22367632cea6a25476"
     },
+    "src/main/resources/webroot/vendor/three.min.js": {
+      "role": "observe",
+      "sha256": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271",
+      "size": 608081,
+      "normalized_sha256": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271"
+    },
     "src/test/js/cross-layer-road.test.cjs": {
       "role": "index",
-      "sha256": "e050afa64ad93a13ce531d252822ee3cf479564ba56b209278490e308f811a84",
-      "size": 5359,
-      "normalized_sha256": "e050afa64ad93a13ce531d252822ee3cf479564ba56b209278490e308f811a84"
+      "sha256": "cb375ac359cd1d0aa3d53c3d24003096464c32c7c5df35b86f140ea5e562b7c0",
+      "size": 5547,
+      "normalized_sha256": "61519178f074334398e9dd6ef00054672fb016927607d5f9ede24b75a5419254"
     },
     "src/test/js/delete-two-node-road.test.cjs": {
       "role": "index",
-      "sha256": "2fc65970182526ceceaae0cdf79678ff2ac311adae8ed587d695c83ed0133bf6",
-      "size": 1888,
-      "normalized_sha256": "2fc65970182526ceceaae0cdf79678ff2ac311adae8ed587d695c83ed0133bf6"
+      "sha256": "024887020622797e4b44ddc5aa7f26b4ff559c89600c31fc7bc2034e3dfcf48a",
+      "size": 1522,
+      "normalized_sha256": "6d887429022c5e40ae167ab7935759849527eecf1034a9ef0d8edadfede98a5e"
     },
     "src/test/js/editor-art-scaling.test.cjs": {
       "role": "index",
@@ -672,9 +756,9 @@
     },
     "src/test/js/editor-layer-selection.test.cjs": {
       "role": "index",
-      "sha256": "bdc7bc7ba2c4b054d6f22c8baf8fa0a6343cb8ee8d8d3787d3fae7eed6595b31",
-      "size": 10933,
-      "normalized_sha256": "bdc7bc7ba2c4b054d6f22c8baf8fa0a6343cb8ee8d8d3787d3fae7eed6595b31"
+      "sha256": "62ca28a377a73451d80340ea2fde40a008036a4d89a09aff687d92825aec38f0",
+      "size": 11165,
+      "normalized_sha256": "1f2390e7a2b66e82d902f21628f1140ce39d6b1daca4344141c5714b0fa45358"
     },
     "src/test/js/editor-zoom-runtime.test.cjs": {
       "role": "index",
@@ -726,9 +810,9 @@
     },
     "src/test/js/one-way-routing.test.cjs": {
       "role": "index",
-      "sha256": "82a905ed9ec1525a792bbd9429d7ba7c2b9f989e3aee50adc80262ff96df63db",
-      "size": 2757,
-      "normalized_sha256": "82a905ed9ec1525a792bbd9429d7ba7c2b9f989e3aee50adc80262ff96df63db"
+      "sha256": "1d0d6051d58a49e6a7acd6f3605753d498fe6f353c81856bc251836eccc72dd7",
+      "size": 2759,
+      "normalized_sha256": "1d0d6051d58a49e6a7acd6f3605753d498fe6f353c81856bc251836eccc72dd7"
     },
     "src/test/js/road-data-cache.test.cjs": {
       "role": "index",
@@ -738,9 +822,9 @@
     },
     "src/test/js/road-level-highway.test.cjs": {
       "role": "index",
-      "sha256": "83bbe737e77232f1bc295f763a2c518287a43a3681146ee7e786126147cedf78",
-      "size": 13562,
-      "normalized_sha256": "83bbe737e77232f1bc295f763a2c518287a43a3681146ee7e786126147cedf78"
+      "sha256": "280f14958b4ae5c8b270619d7aff2a178b8645f9c51f47ddc1fa46deb3db2171",
+      "size": 13564,
+      "normalized_sha256": "280f14958b4ae5c8b270619d7aff2a178b8645f9c51f47ddc1fa46deb3db2171"
     },
     "src/test/js/scan-performance.test.cjs": {
       "role": "index",
@@ -753,6 +837,18 @@
       "sha256": "e51b30d8f13dfab6514d03822d686d6867558c5f636d8ab5585a21ae1cbb6b5d",
       "size": 5027,
       "normalized_sha256": "e51b30d8f13dfab6514d03822d686d6867558c5f636d8ab5585a21ae1cbb6b5d"
+    },
+    "src/test/js/topology-chain.test.cjs": {
+      "role": "index",
+      "sha256": "8ea8b8428527db7aebbc4b0e97d04902e03513cd1208310a3a48dc5798580161",
+      "size": 9620,
+      "normalized_sha256": "8ea8b8428527db7aebbc4b0e97d04902e03513cd1208310a3a48dc5798580161"
+    },
+    "src/test/js/topology.test.cjs": {
+      "role": "index",
+      "sha256": "9d81b4016c34e864a88c6c91345b81979b63e7586be0a2af4cbedf2d6d2d74a1",
+      "size": 6088,
+      "normalized_sha256": "35b7f5697ad7368f53c2f218614dccaf52f4750fe17f03167e942d20105df095"
     },
     "src/test/js/u1-default-speed.test.cjs": {
       "role": "index",
