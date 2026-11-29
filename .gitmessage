@@ -1,0 +1,9 @@
+# <类型>(<范围>): <简述>
+#
+# 类型: feat | fix | refactor | perf | test | docs | build | chore
+# 范围: editor | topology | hud | web | build | docs
+#
+# 例: fix(editor): 按 Y 值筛选对孤立节点不生效
+#
+# 详细说明（可选）：
+#

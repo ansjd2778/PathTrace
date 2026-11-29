@@ -1,63 +1,47 @@
-# gradle
-
+# ---- Gradle 缓存与构建产物（体积巨大，绝不入库）----
 .gradle/
 .gradle-local/
+.gradle-user/
 build/
 out/
 classes/
 
-# eclipse
-
-*.launch
-
-# idea
-
+# ---- IDE ----
 .idea/
 *.iml
 *.ipr
 *.iws
-
-# vscode
-
 .settings/
 .vscode/
 bin/
 .classpath
 .project
+*.launch
 
-# macos
-
+# ---- 操作系统 ----
 *.DS_Store
+Thumbs.db
 
-# fabric
-
+# ---- Fabric 开发运行目录 ----
 run/
 
-# java
-
+# ---- JVM 崩溃与采样文件 ----
 hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
 
-# ---- 本项目补充（避免把构建产物与备份送进仓库）----
-.gradle-user/
-.gradle-cache/
+# ---- PathTrace 项目补充 ----
+# 交付用的 jar 不入库；只在 releases/manifest.txt 里记账（SHA256 + 时间）
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 releases/*.jar
+
+# 构建/调试日志（统一一条规则，避免 a*.log 这类宽泛模式误伤）
 *.log
-topo*.log
-g*.log
-v*.log
-w*.log
-x*.log
-y*.log
-z*.log
-a*.log
-b*.log
-c*.log
-d*.log
+!releases/*.log
+
+# 临时脚本与本地备份
 probe.cjs
 *.bak
 *.bak2
