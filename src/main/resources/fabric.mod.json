@@ -16,8 +16,8 @@
 		"pokOS(美术设计)"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/ansjd2778/PathTrace",
+		"sources": "https://github.com/ansjd2778/PathTrace"
 	},
 	"license": "MIT",
 	"icon": "assets/path-tracing/icon.png",

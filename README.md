@@ -1,4 +1,4 @@
-# Path Tracing
+# PathTrace
 
 ## Architecture
 
